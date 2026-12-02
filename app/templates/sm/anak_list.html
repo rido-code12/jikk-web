@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Daftar anak · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Daftar anak</h1>
+  <a href="{{ url_for('sm.ringkasan') }}">‹ Sekolah Minggu</a>
+</div>
+<form method="get" class="card filter">
+  <label class="lebar">Cari (nama anak atau kepala keluarga)
+    <input name="q" value="{{ q }}">
+  </label>
+  <label>Kelas
+    <select name="kelas">
+      <option value="">Semua</option>
+      <option value="0" {{ 'selected' if kf == '0' }}>Tanpa kelas</option>
+      {% for k in kelas %}
+      <option value="{{ k.id }}" {{ 'selected' if kf == k.id|string }}>{{ k.nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Cari</button>
+</form>
+<p class="muted">{{ total }} anak</p>
+<div class="gulir">
+<table>
+  <thead><tr><th>Nama</th><th>L/P</th><th>Usia</th><th>Kelas</th><th>Kepala keluarga</th></tr></thead>
+  <tbody>
+  {% for j, umur, k in baris %}
+    <tr>
+      <td>{% if can('jemaat.view') %}<a href="{{ url_for('jemaat.anggota_detail', jemaat_id=j.id) }}">{{ j.nama_lengkap }}</a>{% else %}{{ j.nama_lengkap }}{% endif %}</td>
+      <td>{{ j.jenis_kelamin }}</td>
+      <td>{{ umur if umur is not none else '—' }}</td>
+      <td>{{ k.nama if k else '—' }}</td>
+      <td>{{ j.keluarga.nama_kepala }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">Tidak ada anak yang cocok.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if total_halaman > 1 %}
+<nav class="paging">
+  {% if halaman > 1 %}<a href="{{ url_for('sm.anak_list', page=halaman - 1, q=q, kelas=kf) }}">‹ Sebelumnya</a>{% endif %}
+  <span>Halaman {{ halaman }} dari {{ total_halaman }}</span>
+  {% if halaman < total_halaman %}<a href="{{ url_for('sm.anak_list', page=halaman + 1, q=q, kelas=kf) }}">Berikutnya ›</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

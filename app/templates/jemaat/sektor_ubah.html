@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Ubah sektor · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<h1>Ubah sektor</h1>
+<form method="post" class="card form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nama sektor
+    <input name="nama" value="{{ nama }}" required maxlength="80">
+  </label>
+  <label>Keterangan
+    <input name="keterangan" value="{{ keterangan }}" maxlength="200">
+  </label>
+  <div class="aksi">
+    <button type="submit">Simpan</button>
+    <a href="{{ url_for('jemaat.sektor_list') }}">Batal</a>
+  </div>
+</form>
+{% endblock %}

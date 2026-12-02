@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ judul_halaman }} · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<h1>{{ judul_halaman }}</h1>
+<form method="post" enctype="multipart/form-data" class="card form form-lebar">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Judul
+    <input name="judul" value="{{ data.judul }}" required maxlength="120" placeholder="mis. Perjamuan Kudus">
+  </label>
+  <div class="dua-kolom">
+    <label>Tanggal acara (opsional)
+      <input type="date" name="tanggal_acara" value="{{ data.tanggal_acara }}">
+    </label>
+    <label>Waktu (opsional)
+      <input name="waktu" value="{{ data.waktu }}" maxlength="40" placeholder="mis. 09.00 WITA">
+    </label>
+  </div>
+  <label>Tempat (opsional)
+    <input name="tempat" value="{{ data.tempat }}" maxlength="120" placeholder="mis. Gedung gereja">
+  </label>
+  <label>Keterangan (opsional)
+    <textarea name="isi" rows="5" maxlength="1000" placeholder="Isi pengumuman (baris baru dipertahankan)">{{ data.isi }}</textarea>
+  </label>
+  <fieldset class="foto-field">
+    <legend>Foto (opsional)</legend>
+    {% if p and p.foto %}
+    <div class="foto-sekarang">
+      <img src="{{ url_for('warta.foto_berkas', berkas=p.foto.berkas) }}" alt="Foto sampul saat ini" width="160" loading="lazy">
+      <label class="cek"><input type="checkbox" name="hapus_foto" value="1"> Hapus foto ini</label>
+    </div>
+    {% endif %}
+    <label>{{ 'Ganti foto' if p and p.foto else 'Pilih foto' }}
+      <input type="file" name="foto" accept="image/jpeg,image/png,image/webp">
+    </label>
+    <label>Keterangan foto (untuk pembaca layar, opsional)
+      <input name="alt_foto" value="{{ data.alt_foto }}" maxlength="160" placeholder="mis. Jemaat bernyanyi di ibadah Minggu">
+    </label>
+    <p class="muted">Format JPG, PNG, atau WebP, maksimal 8 MB; sebaiknya mendatar dengan lebar minimal 800 piksel. Foto diperkecil otomatis dan data lokasinya dibuang. Pastikan jemaat yang tampak jelas, terutama anak-anak, sudah mengizinkan fotonya tampil di halaman publik.</p>
+  </fieldset>
+  <p class="muted">Isi ini tampil untuk umum tanpa login. Jangan menulis data pribadi seperti alamat rumah, nomor telepon, atau NIK jemaat.</p>
+  {% if can('warta.publish') %}
+  <label class="cek">
+    <input type="checkbox" name="terbit" value="1" {% if data.terbit %}checked{% endif %}>
+    Tampilkan di beranda
+  </label>
+  {% else %}
+  <p class="muted">Pengumuman disimpan sebagai draf. Penerbit (Sekretaris atau Administrator) yang menayangkannya.</p>
+  {% endif %}
+  <div class="aksi">
+    <button type="submit">Simpan</button>
+    <a href="{{ url_for('warta.pengumuman_list') }}">Batal</a>
+  </div>
+</form>
+{% endblock %}

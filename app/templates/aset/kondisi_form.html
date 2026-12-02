@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Catat kondisi · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<h1>Catat kondisi</h1>
+<p class="muted">{{ aset.kode_barang }} · {{ aset.nama }} — kondisi saat ini:
+  <span class="lencana k-{{ aset.kondisi }}">{{ KONDISI_D[aset.kondisi] }}</span></p>
+<form method="post" class="card form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Kondisi baru
+    <select name="kondisi" required>
+      <option value="">— Pilih —</option>
+      {% for kode, nama in KONDISI if kode != aset.kondisi %}
+      <option value="{{ kode }}" {{ 'selected' if data.kondisi == kode }}>{{ nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Tanggal
+    <input type="date" name="tanggal" value="{{ data.tanggal }}" required max="{{ hari }}" min="{{ aset.tanggal_perolehan.isoformat() }}">
+  </label>
+  <label>Catatan
+    <input name="catatan" value="{{ data.catatan }}" maxlength="255" placeholder="contoh: atap bocor setelah hujan">
+  </label>
+  <div class="aksi">
+    <button type="submit">Simpan</button>
+    <a href="{{ url_for('aset.detail', aset_id=aset.id) }}">Batal</a>
+  </div>
+</form>
+{% endblock %}

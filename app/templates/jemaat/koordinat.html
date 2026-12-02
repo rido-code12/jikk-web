@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Koordinat keluarga · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<h1>Koordinat keluarga</h1>
+<p class="muted">Titik rumah setiap keluarga dipakai untuk pengelompokan jemaat. Makin lengkap titiknya, makin bermakna hasilnya.</p>
+
+<div class="card">
+  <strong>{{ total - belum }} dari {{ total }} keluarga</strong> sudah memiliki koordinat
+  {% if total %}({{ ((total - belum) * 100 / total)|round(0)|int }}%){% endif %}.
+</div>
+
+<h2>Per lokasi</h2>
+<div class="gulir"><table>
+  <thead><tr><th>Sektor</th><th>Lokasi</th><th>Keluarga</th><th>Sudah bertitik</th></tr></thead>
+  <tbody>
+  {% for sektor, lokasi, kk, ada in per_lokasi %}
+    <tr><td>{{ sektor }}</td><td>{{ lokasi }}</td><td>{{ kk }}</td><td>{{ ada|int }}</td></tr>
+  {% endfor %}
+  {% if tanpa_lokasi[0] %}
+    <tr><td colspan="2">Lokasi belum ditentukan</td><td>{{ tanpa_lokasi[0] }}</td><td>{{ tanpa_lokasi[1]|int }}</td></tr>
+  {% endif %}
+  {% if not per_lokasi and not tanpa_lokasi[0] %}
+    <tr><td colspan="4" class="muted">Belum ada data.</td></tr>
+  {% endif %}
+  </tbody>
+</table></div>
+
+{% if can('jemaat.manage') %}
+<h2>Impor dari CSV</h2>
+<form method="post" action="{{ url_for('jemaat.koordinat_impor') }}" enctype="multipart/form-data" class="card inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Berkas CSV (kolom: no_kk, latitude, longitude)
+    <input type="file" name="berkas" accept=".csv,text/csv" required>
+  </label>
+  <button type="submit">Impor</button>
+</form>
+<p class="muted">
+  <a href="{{ url_for('jemaat.koordinat_templat') }}">Unduh templat</a> berisi semua keluarga; isi kolom latitude dan longitude lalu unggah kembali.
+  Semua baris diperiksa dulu: jika ada satu kesalahan, tidak ada data yang diubah.
+  Titik bisa disalin dari Google Maps (klik kanan pada rumah, lalu klik angka koordinat). Pisahkan kolom dengan koma atau titik koma.
+</p>
+{% endif %}
+
+<h2>Belum bertitik{% if belum > daftar_belum|length %} (100 pertama dari {{ belum }}){% endif %}</h2>
+<div class="gulir"><table>
+  <thead><tr><th>No. KK</th><th>Kepala keluarga</th><th>Lokasi</th>{% if can('jemaat.manage') %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for k in daftar_belum %}
+    <tr>
+      <td><a href="{{ url_for('jemaat.keluarga_detail', keluarga_id=k.id) }}">{{ k.no_kk }}</a></td>
+      <td>{{ k.nama_kepala }}</td>
+      <td>{{ k.lokasi.nama if k.lokasi else '—' }}</td>
+      {% if can('jemaat.manage') %}<td><a href="{{ url_for('jemaat.keluarga_ubah', keluarga_id=k.id) }}">Isi titik</a></td>{% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="4" class="muted">Semua keluarga sudah memiliki koordinat.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

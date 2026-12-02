@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Laporan aset · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="no-print aksi">
+  <button type="button" onclick="window.print()">Cetak</button>
+  <a href="{{ url_for('aset.ringkasan') }}">‹ Kembali</a>
+</div>
+
+<article class="laporan">
+  <header>
+    <h1>Laporan Aset dan Prioritas Pemeliharaan</h1>
+    <p>Gereja Toraja Jemaat Imanuel Kampung Kanas (JIKK)<br>
+      Per {{ hari.strftime('%d-%m-%Y') }} · dicetak oleh {{ current_user.nama_lengkap }}</p>
+  </header>
+  <p class="catatan-laporan">Hanya aset yang sudah disahkan.{% if belum %} {{ belum }} aset lain belum disahkan dan tidak dimuat.{% endif %}</p>
+
+  <h2>1. Rekapitulasi per kategori</h2>
+  <div class="gulir">
+  <table>
+    <thead><tr><th>Kategori</th><th>Jumlah</th><th>Baik</th><th>Perlu perbaikan</th><th>Rusak berat</th><th>Nilai perolehan</th></tr></thead>
+    <tbody>
+    {% for nama, d in rekap %}
+      <tr><td>{{ nama }}</td><td>{{ d.jumlah }}</td><td>{{ d.baik }}</td><td>{{ d.perlu_perbaikan }}</td><td>{{ d.rusak_berat }}</td><td>{{ format_uang(d.nilai) }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th>Jumlah</th><th>{{ total.jumlah }}</th><th>{{ total.baik }}</th><th>{{ total.perlu_perbaikan }}</th><th>{{ total.rusak_berat }}</th><th>{{ format_uang(total.nilai) }}</th></tr></tfoot>
+  </table>
+  </div>
+
+  <h2>2. Daftar prioritas pemeliharaan</h2>
+  <p class="catatan-laporan">Memuat aset yang tidak berkondisi baik atau bertingkat prioritas sedang/tinggi, urut dari skor tertinggi. Skor 0–100 dari kondisi ({{ (BOBOT.kondisi*100)|round|int }}%), frekuensi kerusakan ({{ (BOBOT.frekuensi*100)|round|int }}%), usia ({{ (BOBOT.usia*100)|round|int }}%), dan nilai perolehan ({{ (BOBOT.nilai*100)|round|int }}%). Tinggi ≥ {{ BATAS_TINGGI }}, sedang ≥ {{ BATAS_SEDANG }}.</p>
+  <div class="gulir">
+  <table>
+    <thead><tr><th>No</th><th>Kode</th><th>Nama</th><th>Lokasi</th><th>Kondisi</th><th>Skor</th><th>Tingkat</th></tr></thead>
+    <tbody>
+    {% for a, s in perlu %}
+      <tr><td>{{ loop.index }}</td><td>{{ a.kode_barang }}</td><td>{{ a.nama }}</td><td>{{ a.lokasi or '—' }}</td><td>{{ KONDISI_D[a.kondisi] }}</td><td>{{ s.total }}</td><td>{{ s.tingkat|capitalize }}</td></tr>
+    {% else %}
+      <tr><td colspan="7">Tidak ada aset yang perlu diprioritaskan.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  <div class="tanda-tangan">
+    <div>Mengetahui,<br>Ketua Majelis Jemaat<br><br><br><br>(................................)</div>
+    <div>Bendahara<br><br><br><br><br>(................................)</div>
+  </div>
+</article>
+{% endblock %}

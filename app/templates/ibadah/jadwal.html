@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Jadwal ibadah · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+{% set lihat_petugas = can('jadwal.majelis') %}
+<div class="judul">
+  <h1>Jadwal ibadah</h1>
+  <div class="aksi aksi-wrap">
+    <a href="{{ url_for('ibadah.pola_list') }}">Pola berulang</a>
+    <a href="{{ url_for('ibadah.bentrok') }}">Bentrok</a>
+    {% if lihat_petugas %}<a href="{{ url_for('ibadah.majelis', bulan=bulan) }}">Jadwal majelis</a>{% endif %}
+    {% if can('jadwal.manage') %}<a class="tombol" href="{{ url_for('ibadah.baru') }}">Tambah ibadah</a>{% endif %}
+  </div>
+</div>
+<nav class="paging">
+  <a href="{{ url_for('ibadah.jadwal_list', bulan=sebelum, jenis=jenis) }}">‹ Bulan sebelumnya</a>
+  <strong>{{ judul_bulan }}</strong>
+  <a href="{{ url_for('ibadah.jadwal_list', bulan=sesudah, jenis=jenis) }}">Bulan berikutnya ›</a>
+</nav>
+<form method="get" class="card inline-form">
+  <input type="hidden" name="bulan" value="{{ bulan }}">
+  <label>Jenis ibadah
+    <select name="jenis">
+      <option value="">Semua</option>
+      {% for kode, nama in JENIS_IBADAH %}<option value="{{ kode }}" {{ 'selected' if jenis == kode }}>{{ nama }}</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit">Tampilkan</button>
+</form>
+
+{% if jumlah_bentrok %}
+<p class="flash flash-warning"><a href="{{ url_for('ibadah.bentrok') }}">{{ jumlah_bentrok }} ibadah bulan ini bentrok</a>. Baris yang bentrok ditandai di bawah.</p>
+{% endif %}
+
+{% for tgl, daftar in per_tanggal.items() %}
+<h2>{{ NAMA_HARI[tgl.weekday()] }}, {{ tgl.strftime('%d-%m-%Y') }}{% if tgl == hari %} <span class="lencana">Hari ini</span>{% endif %}</h2>
+<div class="gulir">
+<table>
+  <thead><tr><th>Jam</th><th>Ibadah</th><th>Tempat</th>{% if lihat_petugas %}<th>Petugas</th>{% endif %}<th></th></tr></thead>
+  <tbody>
+  {% for i in daftar %}
+    {% set b = info.get(i.id) %}
+    <tr{% if i.batal %} class="batal"{% endif %}>
+      <td>{{ i.jam_mulai.strftime('%H:%M') }}–{{ i.jam_selesai.strftime('%H:%M') }}</td>
+      <td><a href="{{ url_for('ibadah.detail', ibadah_id=i.id) }}">{{ i.nama }}</a>
+        {% if i.judul %}<span class="lencana j-{{ i.jenis }}">{{ JENIS_IBADAH | selectattr(0, 'equalto', i.jenis) | map(attribute=1) | first }}</span>{% endif %}
+        {% if i.sektor %}<span class="muted">· {{ i.sektor.nama }}</span>{% endif %}</td>
+      <td>{{ i.tempat or '—' }}</td>
+      {% if lihat_petugas %}
+      <td>{% if i.tugas %}{{ i.tugas | map(attribute='user.nama_lengkap') | join(', ') }}{% elif not i.batal %}<span class="muted">belum ada</span>{% endif %}</td>
+      {% endif %}
+      <td>
+        {% if i.batal %}<span class="lencana">Dibatalkan</span>{% endif %}
+        {% if b %}
+          {% if b.waktu %}<span class="lencana t-tinggi" title="Jam bertumpuk dengan {{ b.waktu | map(attribute='nama') | join(', ') }}">Bentrok jam</span>{% endif %}
+          {% if b.pelayan and lihat_petugas %}<span class="lencana t-sedang" title="{{ b.pelayan | map(attribute=0) | map(attribute='nama_lengkap') | unique | join(', ') }} bertugas ganda">Petugas ganda</span>{% endif %}
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">Belum ada ibadah pada bulan ini{% if jenis %} untuk jenis yang dipilih{% endif %}.
+  {% if can('jadwal.manage') %}Tambahkan satu per satu, atau buat dari <a href="{{ url_for('ibadah.pola_list') }}">pola berulang</a>.{% endif %}</p>
+{% endfor %}
+{% endblock %}

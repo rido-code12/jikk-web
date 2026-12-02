@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ j.nama_lengkap }} · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>{{ j.nama_lengkap }}</h1>
+  <div class="aksi">
+    <a href="{{ url_for('jemaat.keluarga_detail', keluarga_id=j.keluarga_id) }}">‹ Keluarga {{ j.keluarga.nama_kepala }}</a>
+    {% if can('jemaat.manage') %}
+    <a class="tombol" href="{{ url_for('jemaat.anggota_ubah', jemaat_id=j.id) }}">Ubah</a>
+    <form method="post" action="{{ url_for('jemaat.anggota_hapus', jemaat_id=j.id) }}"
+          onsubmit="return confirm('Hapus anggota ini? Jika orangnya pindah atau meninggal, lebih baik ubah statusnya saja.')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="link danger">Hapus</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<dl class="card detail">
+  {% if can('jemaat.sensitive') %}
+  <dt>NIK</dt><dd>{{ j.nik or '—' }}</dd>
+  {% endif %}
+  <dt>Jenis kelamin</dt><dd>{{ JENIS_KELAMIN.get(j.jenis_kelamin, j.jenis_kelamin) }}</dd>
+  <dt>Hubungan</dt><dd>{{ HUBUNGAN.get(j.hubungan, j.hubungan) }}</dd>
+  <dt>Status pernikahan</dt><dd>{{ STATUS_NIKAH.get(j.status_pernikahan, 'Belum diisi') }}</dd>
+  <dt>Tempat, tgl lahir</dt>
+  <dd>{{ j.tempat_lahir or '—' }}{% if j.tanggal_lahir %}, {{ j.tanggal_lahir.strftime('%d-%m-%Y') }} ({{ j.umur }} tahun){% endif %}</dd>
+  <dt>Baptis</dt>
+  <dd>{% if j.sudah_baptis %}Sudah{% if j.tanggal_baptis %} · {{ j.tanggal_baptis.strftime('%d-%m-%Y') }}{% endif %}{% else %}Belum{% endif %}</dd>
+  <dt>Sidi</dt>
+  <dd>{% if j.sudah_sidi %}Sudah{% if j.tanggal_sidi %} · {{ j.tanggal_sidi.strftime('%d-%m-%Y') }}{% endif %}{% else %}Belum{% endif %}</dd>
+  <dt>No. HP</dt><dd>{{ j.no_hp or '—' }}</dd>
+  <dt>Status</dt><dd>{{ STATUS.get(j.status, j.status) }}</dd>
+</dl>
+
+<h2>Keanggotaan OIG</h2>
+<table>
+  <thead><tr><th>OIG</th><th>Peran</th><th>Jabatan</th></tr></thead>
+  <tbody>
+  {% for a in j.keanggotaan|sort(attribute='kategori_id') %}
+    <tr>
+      <td>{{ a.kategori.kode }}</td>
+      <td>{{ 'Pengurus' if a.peran == 'pengurus' else 'Anggota' }}</td>
+      <td>{{ a.jabatan or '—' }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="3" class="muted">Belum dikategorikan.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

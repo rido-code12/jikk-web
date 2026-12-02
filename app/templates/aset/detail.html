@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ aset.kode_barang }} · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>{{ aset.nama }}</h1>
+  <span class="lencana s-{{ aset.status }}">{{ STATUS_D[aset.status] }}</span>
+</div>
+
+<div class="card">
+  <dl class="detail">
+    <dt>Kode barang</dt><dd>{{ aset.kode_barang }}</dd>
+    <dt>Kategori</dt><dd>{{ aset.kategori.nama }}</dd>
+    <dt>Lokasi</dt><dd>{{ aset.lokasi or '—' }}</dd>
+    <dt>Nilai perolehan</dt><dd>{{ format_uang(aset.nilai_perolehan) }}</dd>
+    <dt>Tanggal perolehan</dt><dd>{{ aset.tanggal_perolehan.strftime('%d-%m-%Y') }}</dd>
+    <dt>Sumber</dt><dd>{{ SUMBER_D[aset.sumber] }}</dd>
+    <dt>Kondisi</dt><dd><span class="lencana k-{{ aset.kondisi }}">{{ KONDISI_D[aset.kondisi] }}</span></dd>
+    <dt>Catatan</dt><dd>{{ aset.catatan or '—' }}</dd>
+    <dt>Diinput oleh</dt><dd>{{ aset.dibuat_oleh.nama_lengkap if aset.dibuat_oleh else '—' }}</dd>
+    {% if aset.diajukan_at %}
+    <dt>Diajukan</dt><dd>{{ aset.diajukan_oleh.nama_lengkap if aset.diajukan_oleh else '—' }}, {{ (aset.diajukan_at|waktu_lokal).strftime('%d-%m-%Y %H:%M') }}</dd>
+    {% endif %}
+    {% if aset.status == 'disahkan' %}
+    <dt>Disahkan</dt><dd>{{ aset.disahkan_oleh.nama_lengkap if aset.disahkan_oleh else '—' }}, {{ (aset.disahkan_at|waktu_lokal).strftime('%d-%m-%Y %H:%M') if aset.disahkan_at }}</dd>
+    {% endif %}
+    {% if aset.status == 'ditolak' %}
+    <dt>Alasan ditolak</dt><dd>{{ aset.alasan_tolak }}</dd>
+    {% endif %}
+  </dl>
+
+  <div class="aksi aksi-wrap">
+    {% if can('aset.manage') %}
+      {% if aset.status in ('draf', 'ditolak') %}
+      <a class="tombol" href="{{ url_for('aset.ubah', aset_id=aset.id) }}">Ubah</a>
+      <form method="post" action="{{ url_for('aset.ajukan', aset_id=aset.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Ajukan pengesahan</button>
+      </form>
+      {% endif %}
+      {% if aset.status != 'diajukan' %}
+      <a href="{{ url_for('aset.catat_kondisi', aset_id=aset.id) }}">Catat kondisi</a>
+      {% endif %}
+    {% endif %}
+    {% if can('aset.approve') and aset.status == 'diajukan' %}
+      {% if pengesah_boleh %}
+      <form method="post" action="{{ url_for('aset.sahkan', aset_id=aset.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Sahkan</button>
+      </form>
+      {% else %}
+      <span class="muted">Anda yang menginput/mengajukan aset ini, jadi pengesahan harus dilakukan orang lain.</span>
+      {% endif %}
+    {% endif %}
+    {% if can('aset.approve') and aset.status == 'disahkan' %}
+      <form method="post" action="{{ url_for('aset.buka', aset_id=aset.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="sekunder">Buka untuk koreksi</button>
+      </form>
+    {% endif %}
+    {% if can('aset.manage') and aset.status in ('draf', 'ditolak') %}
+      <form method="post" action="{{ url_for('aset.hapus', aset_id=aset.id) }}" onsubmit="return confirm('Hapus aset ini beserta riwayat kondisinya?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="link danger">Hapus</button>
+      </form>
+    {% endif %}
+  </div>
+
+  {% if can('aset.approve') and pengesah_boleh %}
+  <form method="post" action="{{ url_for('aset.tolak', aset_id=aset.id) }}" class="inline-form panel-tolak">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Alasan penolakan
+      <input name="alasan" maxlength="255" required>
+    </label>
+    <button type="submit" class="sekunder">Tolak</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if skor %}
+<h2>Skor prioritas pemeliharaan</h2>
+<div class="card">
+  <p><strong>{{ skor.total }}</strong> / 100 · <span class="lencana t-{{ skor.tingkat }}">{{ skor.tingkat|capitalize }}</span></p>
+  <dl class="detail">
+    <dt>Kondisi</dt><dd>{{ skor.kondisi }} <span class="muted">(bobot {{ (BOBOT.kondisi*100)|round|int }}%)</span></dd>
+    <dt>Frekuensi kerusakan</dt><dd>{{ skor.frekuensi }} <span class="muted">({{ skor.kejadian }} kejadian, bobot {{ (BOBOT.frekuensi*100)|round|int }}%)</span></dd>
+    <dt>Usia</dt><dd>{{ skor.usia }} <span class="muted">({{ skor.usia_tahun }} tahun, bobot {{ (BOBOT.usia*100)|round|int }}%)</span></dd>
+    <dt>Nilai perolehan</dt><dd>{{ skor.nilai }} <span class="muted">(bobot {{ (BOBOT.nilai*100)|round|int }}%)</span></dd>
+  </dl>
+</div>
+{% endif %}
+
+<h2>Riwayat kondisi</h2>
+<div class="gulir">
+<table>
+  <thead><tr><th>Tanggal</th><th>Kondisi</th><th>Catatan</th><th>Dicatat oleh</th></tr></thead>
+  <tbody>
+  {% for r in riwayat %}
+    <tr>
+      <td>{{ r.tanggal.strftime('%d-%m-%Y') }}</td>
+      <td><span class="lencana k-{{ r.kondisi }}">{{ KONDISI_D[r.kondisi] }}</span></td>
+      <td>{{ r.catatan or '—' }}</td>
+      <td>{{ r.dicatat_oleh.nama_lengkap if r.dicatat_oleh else '—' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p><a href="{{ url_for('aset.daftar') }}">‹ Kembali ke daftar aset</a></p>
+{% endblock %}

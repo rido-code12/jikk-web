@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Presensi · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+{% set bisa_ubah = can('sm.presensi') and bisa_isi %}
+<div class="judul">
+  <h1>Presensi kelas {{ p.kelas.nama }}</h1>
+  <a href="{{ url_for('sm.jadwal_detail', pertemuan_id=p.id) }}">‹ Pertemuan</a>
+</div>
+<p class="muted">{{ NAMA_HARI[p.tanggal.weekday()] }}, {{ p.tanggal.strftime('%d-%m-%Y') }}{% if p.materi %} · {{ p.materi }}{% endif %}</p>
+{% if not bisa_isi %}<p class="flash flash-info">Presensi baru dapat diisi pada hari pertemuan.</p>{% endif %}
+
+{% if bisa_ubah %}<form method="post" action="{{ url_for('sm.presensi_simpan', pertemuan_id=p.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+
+<h2>Anak</h2>
+<div class="gulir">
+<table class="presensi">
+  <thead><tr><th>Nama</th><th>Usia</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for j, umur in anak %}
+    {% set st = status.get(j.id, '') %}
+    <tr>
+      <td>{{ j.nama_lengkap }}</td>
+      <td>{{ umur if umur is not none else '—' }}</td>
+      <td>
+        {% if bisa_ubah %}
+        <div class="pilih-status" role="radiogroup" aria-label="Status {{ j.nama_lengkap }}">
+          <label class="cek"><input type="radio" name="anak_{{ j.id }}" value="" {{ 'checked' if not st }}> –</label>
+          {% for kode, nama in STATUS_ANAK %}
+          <label class="cek"><input type="radio" name="anak_{{ j.id }}" value="{{ kode }}" {{ 'checked' if st == kode }}> {{ nama }}</label>
+          {% endfor %}
+        </div>
+        {% else %}{{ (STATUS_ANAK | selectattr(0, 'equalto', st) | map(attribute=1) | first) or 'belum dicatat' }}{% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="3" class="muted">Belum ada anak di kelas ini pada tanggal tersebut.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Guru</h2>
+<div class="gulir">
+<table class="presensi">
+  <thead><tr><th>Nama</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for t in p.guru %}
+    <tr>
+      <td>{{ t.user.nama_lengkap }}</td>
+      <td>
+        {% if bisa_ubah %}
+        <div class="pilih-status" role="radiogroup" aria-label="Status {{ t.user.nama_lengkap }}">
+          <label class="cek"><input type="radio" name="guru_{{ t.id }}" value="" {{ 'checked' if not t.status }}> –</label>
+          {% for kode, nama in STATUS_GURU %}
+          <label class="cek"><input type="radio" name="guru_{{ t.id }}" value="{{ kode }}" {{ 'checked' if t.status == kode }}> {{ nama }}</label>
+          {% endfor %}
+        </div>
+        {% else %}{{ (STATUS_GURU | selectattr(0, 'equalto', t.status) | map(attribute=1) | first) or 'belum dicatat' }}{% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="2" class="muted">Belum ada guru yang ditugaskan.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if bisa_ubah %}
+<div class="aksi aksi-wrap">
+  <button type="submit">Simpan presensi</button>
+  <button type="submit" name="aksi" value="semua_hadir" class="sekunder">Tandai yang kosong hadir, lalu simpan</button>
+</div>
+</form>
+
+{% if lain %}
+<form method="post" action="{{ url_for('sm.presensi_tambah', pertemuan_id=p.id) }}" class="card inline-form" style="margin-top:1.5rem">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Tambah anak dari kelas lain / tanpa kelas (langsung ditandai hadir)
+    <select name="jemaat_id" required>
+      <option value="">— Pilih —</option>
+      {% for j, umur in lain %}<option value="{{ j.id }}">{{ j.nama_lengkap }}{% if umur is not none %} ({{ umur }} th){% endif %}</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit" class="sekunder">Tambah</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

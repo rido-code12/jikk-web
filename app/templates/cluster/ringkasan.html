@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Clustering jemaat · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<h1>Clustering jemaat</h1>
+<p class="muted">Mengelompokkan keluarga berdasarkan titik rumah dengan K-Means, lalu membandingkannya dengan pembagian sektor yang berlaku.</p>
+
+<div class="card">
+  <strong>{{ hitung.dipakai }} keluarga</strong> dapat dianalisis
+  (bertitik dan memiliki anggota aktif) dari {{ hitung.total }} keluarga.
+  {% if hitung.tanpa_anggota_aktif %}<br><span class="muted">{{ hitung.tanpa_anggota_aktif }} keluarga bertitik dilewati karena tidak punya anggota aktif.</span>{% endif %}
+  {% if hitung.total - hitung.bertitik %}<br><span class="muted">{{ hitung.total - hitung.bertitik }} keluarga belum bertitik.
+    {% if can('jemaat.view') %}<a href="{{ url_for('jemaat.koordinat') }}">Lengkapi koordinat</a>{% endif %}</span>{% endif %}
+</div>
+
+{% if not elbow %}
+<div class="flash flash-info">Analisis memerlukan minimal {{ MIN_TITIK }} keluarga dengan titik berbeda. Lengkapi koordinat keluarga terlebih dahulu.</div>
+{% else %}
+<h2>Memilih jumlah cluster</h2>
+<p class="muted">
+  WCSS (jumlah kuadrat jarak ke pusat cluster) selalu turun saat k naik; pilih k pada "siku" kurva, tempat penurunannya mulai melandai.
+  Silhouette (−1 sampai 1) mengukur seberapa jelas cluster terpisah; makin tinggi makin baik.
+  Titik besar pada grafik menandai saran.
+</p>
+<div class="dua-grafik">
+  {% with g=grafik_w, judul="WCSS menurut k", saran=saran_e %}{% include "cluster/_grafik.html" %}{% endwith %}
+  {% with g=grafik_s, judul="Silhouette menurut k", saran=saran_s %}{% include "cluster/_grafik.html" %}{% endwith %}
+</div>
+<div class="gulir"><table>
+  <thead><tr><th>k</th><th>WCSS</th><th>Silhouette</th><th></th></tr></thead>
+  <tbody>
+  {% for b in elbow %}
+    <tr>
+      <td>{{ b.k }}</td><td>{{ '%.3f'|format(b.wcss) }}</td>
+      <td>{{ '%.3f'|format(b.silhouette) if b.silhouette is not none else '—' }}</td>
+      <td>{% if b.k == saran_s %}<span class="lencana">saran silhouette</span> {% endif %}{% if b.k == saran_e %}<span class="lencana">saran siku</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="muted">WCSS dalam km². Hasil bersifat tetap (acak terkendali, seed 42, 10 percobaan awal) sehingga analisis ulang pada data yang sama memberi hasil yang sama.</p>
+
+{% if can('cluster.run') %}
+<h2>Jalankan analisis</h2>
+<form method="post" action="{{ url_for('cluster.jalankan') }}" class="card inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Jumlah cluster (k), 2–{{ k_maks }}
+    <input name="k" type="number" min="2" max="{{ k_maks }}" value="{{ saran_s or saran_e or 2 }}" required>
+  </label>
+  <label>Catatan (opsional)
+    <input name="catatan" maxlength="200">
+  </label>
+  <button type="submit">Jalankan</button>
+</form>
+{% endif %}
+{% endif %}
+
+<h2>Riwayat analisis</h2>
+<div class="gulir"><table>
+  <thead><tr><th>#</th><th>Waktu (WITA)</th><th>k</th><th>Keluarga</th><th>WCSS</th><th>Silhouette</th><th>Catatan</th></tr></thead>
+  <tbody>
+  {% for r in riwayat %}
+    <tr>
+      <td><a href="{{ url_for('cluster.hasil', run_id=r.id) }}">{{ r.id }}</a></td>
+      <td>{{ (r.created_at|waktu_lokal).strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{{ r.k }}</td><td>{{ r.jumlah_kk }}</td><td>{{ '%.3f'|format(r.wcss) }}</td>
+      <td>{{ '%.3f'|format(r.silhouette) if r.silhouette is not none else '—' }}</td>
+      <td>{{ r.catatan }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="muted">Belum ada analisis.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

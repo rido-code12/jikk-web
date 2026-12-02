@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Bentrok jadwal · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+{% set lihat_petugas = can('jadwal.majelis') %}
+<div class="judul">
+  <h1>Bentrok jadwal</h1>
+  <a href="{{ url_for('ibadah.jadwal_list') }}">‹ Jadwal ibadah</a>
+</div>
+<p class="muted">Pemeriksaan untuk {{ hari.strftime('%d-%m-%Y') }} sampai {{ akhir.strftime('%d-%m-%Y') }}. Ibadah yang dibatalkan tidak dihitung.
+  Dua ibadah keluarga di sektor berbeda tidak dianggap bentrok.</p>
+
+<h2>Jam bertumpuk ({{ waktu|length }})</h2>
+<div class="gulir">
+<table>
+  <thead><tr><th>Tanggal</th><th>Ibadah pertama</th><th>Ibadah kedua</th></tr></thead>
+  <tbody>
+  {% for a, b in waktu %}
+    <tr>
+      <td>{{ NAMA_HARI[a.tanggal.weekday()] }}, {{ a.tanggal.strftime('%d-%m-%Y') }}</td>
+      <td><a href="{{ url_for('ibadah.detail', ibadah_id=a.id) }}">{{ a.nama }}</a> <span class="muted">{{ a.jam_mulai.strftime('%H:%M') }}–{{ a.jam_selesai.strftime('%H:%M') }}</span></td>
+      <td><a href="{{ url_for('ibadah.detail', ibadah_id=b.id) }}">{{ b.nama }}</a> <span class="muted">{{ b.jam_mulai.strftime('%H:%M') }}–{{ b.jam_selesai.strftime('%H:%M') }}</span></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="3" class="muted">Tidak ada.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if lihat_petugas %}
+<h2>Petugas ganda ({{ pelayan|length }})</h2>
+<div class="gulir">
+<table>
+  <thead><tr><th>Tanggal</th><th>Majelis</th><th>Bertugas di</th></tr></thead>
+  <tbody>
+  {% for a, b, u in pelayan %}
+    <tr>
+      <td>{{ NAMA_HARI[a.tanggal.weekday()] }}, {{ a.tanggal.strftime('%d-%m-%Y') }}</td>
+      <td>{{ u.nama_lengkap }}</td>
+      <td><a href="{{ url_for('ibadah.detail', ibadah_id=a.id) }}">{{ a.nama }}</a> ({{ a.jam_mulai.strftime('%H:%M') }}–{{ a.jam_selesai.strftime('%H:%M') }}) dan
+          <a href="{{ url_for('ibadah.detail', ibadah_id=b.id) }}">{{ b.nama }}</a> ({{ b.jam_mulai.strftime('%H:%M') }}–{{ b.jam_selesai.strftime('%H:%M') }})</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="3" class="muted">Tidak ada.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

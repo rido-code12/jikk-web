@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block title %}{{ judul_halaman }} · Gereja Toraja JIKK{% endblock %}
+
+{% macro blok(b) %}
+<div class="bagian-form" data-tipe="{{ b.tipe }}">
+  <div class="bagian-bar">
+    <input name="bagian_judul" value="{{ b.judul }}" maxlength="120" placeholder="Judul bagian" aria-label="Judul bagian">
+    <button type="button" class="sekunder" data-aksi="naik" title="Naikkan">↑</button>
+    <button type="button" class="sekunder" data-aksi="turun" title="Turunkan">↓</button>
+    <button type="button" class="link danger" data-aksi="hapus">Hapus</button>
+  </div>
+  <input type="hidden" name="bagian_tipe" value="{{ b.tipe }}">
+  {% if b.tipe == 'tabel' %}
+  <input type="hidden" name="bagian_isi" value="">
+  <input type="hidden" name="bagian_tabel" value="">
+  <div class="editor-tabel" data-tabel='{{ b.tabel|tojson }}'></div>
+  {% else %}
+  <textarea name="bagian_isi" rows="5" maxlength="5000" placeholder="Isi bagian (baris baru dipertahankan)" aria-label="Isi bagian">{{ b.isi }}</textarea>
+  <input type="hidden" name="bagian_tabel" value="">
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% block content %}
+<h1>{{ judul_halaman }}</h1>
+<form method="post" class="card form form-lebar" id="form-warta">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Judul
+    <input name="judul" value="{{ data.judul }}" required maxlength="150" placeholder="mis. Warta Jemaat Minggu XX">
+  </label>
+  <div class="dua-kolom">
+    <label>Tanggal ibadah
+      <input type="date" name="tanggal_ibadah" value="{{ data.tanggal_ibadah }}" required>
+    </label>
+    <label>Tema (opsional)
+      <input name="tema" value="{{ data.tema }}" maxlength="150">
+    </label>
+  </div>
+
+  <fieldset class="oig">
+    <legend>Isi warta</legend>
+    <p class="muted">Bagian tampil sesuai urutan di sini. Bagian teks atau tabel yang kosong tidak ikut disimpan.</p>
+    <div id="daftar-bagian">
+      {% for b in tampil %}{{ blok(b) }}{% endfor %}
+    </div>
+    <div class="aksi aksi-tambah">
+      <button type="button" class="sekunder" id="tambah-teks">+ Teks</button>
+      <button type="button" class="sekunder" id="tambah-kas">+ Tabel kas</button>
+      <button type="button" class="sekunder" id="tambah-tabel">+ Tabel biasa</button>
+    </div>
+
+    {% if can('jemaat.view') %}
+    <div class="panel-ultah">
+      <strong>Isi otomatis: ulang tahun jemaat</strong>
+      <p class="muted">Mengambil nama dan tahun lahir jemaat <em>aktif</em> yang berulang tahun pada rentang ini, termasuk anak-anak. Hasilnya bisa diedit; hapus baris yang tidak perlu sebelum diterbitkan.</p>
+      <div class="inline-form">
+        <label>Dari <input type="date" id="ultah-dari"></label>
+        <label>Sampai <input type="date" id="ultah-sampai"></label>
+        <button type="button" class="sekunder" id="ultah-buat">Buat tabel</button>
+      </div>
+      <p class="muted" id="ultah-pesan" role="status"></p>
+    </div>
+    {% endif %}
+  </fieldset>
+
+  <div class="aksi">
+    <button type="submit">Simpan</button>
+    <a href="{{ url_for('warta.kelola_pratinjau', warta_id=warta.id) if warta else url_for('warta.kelola_list') }}">Batal</a>
+  </div>
+</form>
+
+<template id="tpl-teks">{{ blok({"judul": "", "tipe": "teks", "isi": "", "tabel": None}) }}</template>
+<template id="tpl-tabel">{{ blok({"judul": "", "tipe": "tabel", "isi": "", "tabel": None}) }}</template>
+
+<script>
+(function () {
+  var MAKS_KOLOM = 6;
+  var daftar = document.getElementById('daftar-bagian');
+  var form = document.getElementById('form-warta');
+
+  function el(tag, attrs, anak) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]);
+    });
+    (anak || []).forEach(function (a) { e.appendChild(a); });
+    return e;
+  }
+
+  /* ---------- editor tabel ---------- */
+  function selBaru(nilai) {
+    var inp = el('input', {type: 'text', 'class': 'sel', maxlength: '120', 'aria-label': 'Isi sel'});
+    inp.value = nilai || '';
+    return el('td', {}, [inp]);
+  }
+  function kepalaBaru(judul, uang) {
+    var j = el('input', {type: 'text', 'class': 'k-judul', maxlength: '40', placeholder: 'Judul kolom', 'aria-label': 'Judul kolom'});
+    j.value = judul || '';
+    var cb = el('input', {type: 'checkbox', 'class': 'k-uang'});
+    cb.checked = !!uang;
+    var lab = el('label', {'class': 'cek kecil'}, [cb, el('span', {text: 'Rp (uang)'})]);
+    var hapus = el('button', {type: 'button', 'class': 'link danger', 'data-t': 'hapus-kolom', title: 'Hapus kolom', text: 'Hapus kolom'});
+    return el('th', {}, [j, lab, hapus]);
+  }
+  function barisBaru(nilai, jmlKolom) {
+    var tr = el('tr');
+    for (var i = 0; i < jmlKolom; i++) tr.appendChild(selBaru(nilai ? nilai[i] : ''));
+    tr.appendChild(el('td', {}, [el('button', {type: 'button', 'class': 'link danger', 'data-t': 'hapus-baris', title: 'Hapus baris', text: '×'})]));
+    return tr;
+  }
+  function bangunTabel(blok, data) {
+    var host = blok.querySelector('.editor-tabel');
+    if (!data || !data.kolom || !data.kolom.length) {
+      data = {kolom: [{judul: 'Kolom 1', uang: false}, {judul: 'Kolom 2', uang: false}], baris: [['', ''], ['', '']], jumlah: false};
+    }
+    host.textContent = '';
+    var tr = el('tr');
+    data.kolom.forEach(function (k) { tr.appendChild(kepalaBaru(k.judul, k.uang)); });
+    tr.appendChild(el('th'));
+    var tbl = el('table', {'class': 'tabel-edit'}, [el('thead', {}, [tr]), el('tbody')]);
+    (data.baris.length ? data.baris : [[]]).forEach(function (b) {
+      tbl.tBodies[0].appendChild(barisBaru(b, data.kolom.length));
+    });
+    var cbj = el('input', {type: 'checkbox', 'class': 'jumlah'});
+    cbj.checked = !!data.jumlah;
+    host.appendChild(el('div', {'class': 'gulir-edit'}, [tbl]));
+    host.appendChild(el('div', {'class': 'aksi'}, [
+      el('button', {type: 'button', 'class': 'sekunder', 'data-t': 'tambah-baris', text: '+ Baris'}),
+      el('button', {type: 'button', 'class': 'sekunder', 'data-t': 'tambah-kolom', text: '+ Kolom'}),
+      el('label', {'class': 'cek'}, [cbj, el('span', {text: 'Tampilkan baris jumlah otomatis (untuk kolom uang)'})])
+    ]));
+  }
+  function bacaTabel(blok) {
+    var host = blok.querySelector('.editor-tabel');
+    var tbl = host.querySelector('table');
+    var kolom = Array.prototype.map.call(tbl.tHead.rows[0].querySelectorAll('th'), function (th) {
+      var j = th.querySelector('.k-judul');
+      return j ? {judul: j.value, uang: th.querySelector('.k-uang').checked} : null;
+    }).filter(Boolean);
+    var baris = Array.prototype.map.call(tbl.tBodies[0].rows, function (tr) {
+      return Array.prototype.map.call(tr.querySelectorAll('.sel'), function (i) { return i.value; });
+    });
+    return {kolom: kolom, baris: baris, jumlah: host.querySelector('.jumlah').checked};
+  }
+  function jmlKolom(tbl) { return tbl.tHead.rows[0].querySelectorAll('.k-judul').length; }
+
+  daftar.addEventListener('click', function (e) {
+    var t = e.target.closest('button[data-t]');
+    if (!t) return;
+    var tbl = t.closest('.editor-tabel').querySelector('table');
+    var aksi = t.getAttribute('data-t');
+    if (aksi === 'tambah-baris') {
+      tbl.tBodies[0].appendChild(barisBaru(null, jmlKolom(tbl)));
+    } else if (aksi === 'hapus-baris') {
+      if (tbl.tBodies[0].rows.length > 1) t.closest('tr').remove();
+      else Array.prototype.forEach.call(t.closest('tr').querySelectorAll('.sel'), function (i) { i.value = ''; });
+    } else if (aksi === 'tambah-kolom') {
+      if (jmlKolom(tbl) >= MAKS_KOLOM) { alert('Maksimal ' + MAKS_KOLOM + ' kolom.'); return; }
+      var hr = tbl.tHead.rows[0];
+      hr.insertBefore(kepalaBaru('', false), hr.lastElementChild);
+      Array.prototype.forEach.call(tbl.tBodies[0].rows, function (tr) {
+        tr.insertBefore(selBaru(''), tr.lastElementChild);
+      });
+    } else if (aksi === 'hapus-kolom') {
+      if (jmlKolom(tbl) <= 1) return;
+      var idx = Array.prototype.indexOf.call(t.closest('tr').children, t.closest('th'));
+      tbl.tHead.rows[0].children[idx].remove();
+      Array.prototype.forEach.call(tbl.tBodies[0].rows, function (tr) { tr.children[idx].remove(); });
+    }
+  });
+
+  /* ---------- daftar bagian ---------- */
+  function tambahTeks() {
+    var blok = document.getElementById('tpl-teks').content.firstElementChild.cloneNode(true);
+    daftar.appendChild(blok);
+    return blok;
+  }
+  function tambahTabel(judul, data) {
+    var blok = document.getElementById('tpl-tabel').content.firstElementChild.cloneNode(true);
+    blok.querySelector('input[name=bagian_judul]').value = judul || '';
+    daftar.appendChild(blok);
+    bangunTabel(blok, data);
+    blok.scrollIntoView({block: 'nearest'});
+    return blok;
+  }
+  document.getElementById('tambah-teks').addEventListener('click', tambahTeks);
+  document.getElementById('tambah-tabel').addEventListener('click', function () { tambahTabel('', null); });
+  document.getElementById('tambah-kas').addEventListener('click', function () {
+    tambahTabel('Rekap kas', {
+      kolom: [{judul: 'Pos', uang: false}, {judul: 'Penerimaan', uang: true}, {judul: 'Pengeluaran', uang: true}],
+      baris: [['', '', ''], ['', '', ''], ['', '', ''], ['', '', '']], jumlah: true
+    });
+  });
+  daftar.addEventListener('click', function (e) {
+    var tombol = e.target.closest('button[data-aksi]');
+    if (!tombol) return;
+    var blok = tombol.closest('.bagian-form');
+    var aksi = tombol.getAttribute('data-aksi');
+    if (aksi === 'naik' && blok.previousElementSibling) {
+      daftar.insertBefore(blok, blok.previousElementSibling);
+    } else if (aksi === 'turun' && blok.nextElementSibling) {
+      daftar.insertBefore(blok.nextElementSibling, blok);
+    } else if (aksi === 'hapus') {
+      blok.remove();
+    }
+  });
+
+  Array.prototype.forEach.call(daftar.querySelectorAll('.bagian-form[data-tipe=tabel]'), function (blok) {
+    var data = null;
+    try { data = JSON.parse(blok.querySelector('.editor-tabel').getAttribute('data-tabel')); } catch (x) {}
+    bangunTabel(blok, data);
+  });
+
+  form.addEventListener('submit', function () {
+    Array.prototype.forEach.call(daftar.querySelectorAll('.bagian-form[data-tipe=tabel]'), function (blok) {
+      blok.querySelector('input[name=bagian_tabel]').value = JSON.stringify(bacaTabel(blok));
+    });
+  });
+
+  /* ---------- ulang tahun otomatis ---------- */
+  var dari = document.getElementById('ultah-dari');
+  if (dari) {
+    var sampai = document.getElementById('ultah-sampai');
+    var pesan = document.getElementById('ultah-pesan');
+    var tglIbadah = form.querySelector('input[name=tanggal_ibadah]');
+    var disentuh = false;
+    function dua(n) { return (n < 10 ? '0' : '') + n; }
+    function isiDefault() {
+      if (disentuh) return;
+      var m = /^(\d{4})-(\d{2})-\d{2}$/.exec(tglIbadah.value);
+      var th, bl;
+      if (m) { th = +m[1]; bl = +m[2]; } else { var h = new Date(); th = h.getFullYear(); bl = h.getMonth() + 1; }
+      dari.value = th + '-' + dua(bl) + '-01';
+      sampai.value = th + '-' + dua(bl) + '-' + dua(new Date(th, bl, 0).getDate());
+    }
+    dari.addEventListener('input', function () { disentuh = true; });
+    sampai.addEventListener('input', function () { disentuh = true; });
+    tglIbadah.addEventListener('change', isiDefault);
+    isiDefault();
+    document.getElementById('ultah-buat').addEventListener('click', function () {
+      pesan.textContent = 'Mengambil data…';
+      fetch('{{ url_for("warta.ulang_tahun") }}?dari=' + encodeURIComponent(dari.value) + '&sampai=' + encodeURIComponent(sampai.value),
+            {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+        .then(function (r) { return r.json().then(function (j) { return {ok: r.ok, j: j}; }); })
+        .then(function (h) {
+          if (!h.ok) { pesan.textContent = h.j.galat || 'Gagal mengambil data.'; return; }
+          if (!h.j.jumlah) { pesan.textContent = 'Tidak ada jemaat aktif yang berulang tahun pada rentang itu.'; return; }
+          tambahTabel('Ulang tahun', {
+            kolom: [{judul: 'Tanggal', uang: false}, {judul: 'Nama', uang: false}, {judul: 'Tahun lahir', uang: false}],
+            baris: h.j.baris.map(function (b) { return [b.tanggal, b.nama, b.tahun]; }),
+            jumlah: false
+          });
+          pesan.textContent = h.j.jumlah + ' nama dimasukkan ke tabel baru. Periksa dan hapus baris yang tidak perlu.';
+        })
+        .catch(function () { pesan.textContent = 'Gagal mengambil data. Periksa koneksi.'; });
+    });
+  }
+})();
+</script>
+{% endblock %}

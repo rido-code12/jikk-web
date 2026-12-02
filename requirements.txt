@@ -1,0 +1,42 @@
+# Dikunci sesuai lingkungan (.venv) yang sudah teruji. Berkas ini berenkode UTF-8.
+# Pasang dengan:  pip install -r requirements.txt
+
+# Kerangka web
+Flask==3.1.3
+Flask-Login==0.6.3
+Flask-SQLAlchemy==3.1.1
+Flask-WTF==1.3.0
+SQLAlchemy==2.1.4
+PyMySQL==1.2.3
+python-dotenv==1.2.4
+WTForms==3.2.2
+Werkzeug==3.1.9
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+itsdangerous==2.2.0
+blinker==1.9.0
+click==8.5.0
+typing_extensions==4.16.0
+
+# Clustering dan peta
+scikit-learn==1.9.1
+numpy==2.5.4
+scipy==1.18.1
+joblib==1.6.0
+threadpoolctl==3.7.0
+folium==0.20.0
+branca==0.8.2
+requests==2.34.2
+certifi==2026.10.18
+charset-normalizer==3.5.2
+idna==3.20
+urllib3==2.8.0
+xyzservices==2026.9.1
+narwhals==2.27.1
+cloudpickle==3.1.2
+
+# Kode QR warta (sebelumnya tidak tercantum)
+segno==1.6.6
+
+# Foto beranda: pemeriksaan, pengecilan, dan pembersihan metadata unggahan (Langkah 27)
+Pillow==12.3.0

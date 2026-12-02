@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Jadwal majelis · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Jadwal majelis pelayanan</h1>
+  <div class="aksi aksi-wrap">
+    <a href="{{ url_for('ibadah.jadwal_list', bulan=bulan) }}">‹ Jadwal ibadah</a>
+    {% if saya %}<a href="{{ url_for('ibadah.majelis', bulan=bulan) }}">Tampilkan semua</a>
+    {% else %}<a href="{{ url_for('ibadah.majelis', bulan=bulan, saya=1) }}">Hanya tugas saya</a>{% endif %}
+  </div>
+</div>
+<nav class="paging">
+  <a href="{{ url_for('ibadah.majelis', bulan=sebelum, saya=1 if saya) }}">‹ Bulan sebelumnya</a>
+  <strong>{{ judul_bulan }}</strong>
+  <a href="{{ url_for('ibadah.majelis', bulan=sesudah, saya=1 if saya) }}">Bulan berikutnya ›</a>
+</nav>
+
+{% if kosong and not saya %}
+<details class="card">
+  <summary><strong>{{ kosong|length }} ibadah belum punya petugas</strong> (klik untuk melihat)</summary>
+  <ul>
+    {% for i in kosong %}
+    <li><a href="{{ url_for('ibadah.detail', ibadah_id=i.id) }}">{{ NAMA_HARI[i.tanggal.weekday()] }}, {{ i.tanggal.strftime('%d-%m-%Y') }} · {{ i.nama }} ({{ i.jam_mulai.strftime('%H:%M') }})</a></li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+
+{% for u, xs in urut %}
+<h2>{{ u.nama_lengkap }} <span class="muted">· {{ beban[u] }} tugas</span></h2>
+<div class="gulir">
+<table>
+  <thead><tr><th>Tanggal</th><th>Jam</th><th>Ibadah</th><th>Peran</th><th></th></tr></thead>
+  <tbody>
+  {% for i, t in xs %}
+    {% set b = info.get(i.id) %}
+    <tr{% if i.batal %} class="batal"{% endif %}>
+      <td>{{ NAMA_HARI[i.tanggal.weekday()] }}, {{ i.tanggal.strftime('%d-%m-%Y') }}</td>
+      <td>{{ i.jam_mulai.strftime('%H:%M') }}–{{ i.jam_selesai.strftime('%H:%M') }}</td>
+      <td><a href="{{ url_for('ibadah.detail', ibadah_id=i.id) }}">{{ i.nama }}</a>{% if i.tempat %} <span class="muted">· {{ i.tempat }}</span>{% endif %}</td>
+      <td>{{ PERAN.get(t.peran, t.peran) }}</td>
+      <td>
+        {% if i.batal %}<span class="lencana">Dibatalkan</span>{% endif %}
+        {% if b and (b.pelayan | selectattr(0, 'equalto', u) | list) %}<span class="lencana t-sedang">Petugas ganda</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">{{ 'Anda tidak memiliki tugas' if saya else 'Belum ada penugasan' }} pada bulan ini.</p>
+{% endfor %}
+
+{% if belum %}
+<h2>Belum bertugas bulan ini</h2>
+<p class="muted">{{ belum | map(attribute='nama_lengkap') | join(', ') }}</p>
+{% endif %}
+{% endblock %}

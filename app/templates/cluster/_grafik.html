@@ -1,0 +1,18 @@
+{# Grafik garis SVG sederhana. Variabel: g (dari _grafik), judul, satuan, saran #}
+{% if g %}
+<figure class="grafik">
+  <figcaption>{{ judul }}</figcaption>
+  <svg viewBox="0 0 {{ g.lebar }} {{ g.tinggi }}" role="img" aria-label="{{ judul }}: {% for p in g.titik %}k={{ p.k }} bernilai {{ '%.3f'|format(p.v) }}{{ '; ' if not loop.last }}{% endfor %}">
+    <line x1="{{ g.kiri }}" y1="{{ g.bawah }}" x2="{{ g.kanan }}" y2="{{ g.bawah }}" class="sumbu"/>
+    <line x1="{{ g.kiri }}" y1="{{ g.atas }}" x2="{{ g.kiri }}" y2="{{ g.bawah }}" class="sumbu"/>
+    <text x="{{ g.kiri - 6 }}" y="{{ g.atas + 4 }}" text-anchor="end" class="label">{{ '%.2f'|format(g.hi) }}</text>
+    <text x="{{ g.kiri - 6 }}" y="{{ g.bawah }}" text-anchor="end" class="label">{{ '%.2f'|format(g.lo) }}</text>
+    <polyline points="{{ g.garis }}" class="garis"/>
+    {% for p in g.titik %}
+    <circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ 6 if p.k == saran else 4 }}" class="{{ 'titik saran' if p.k == saran else 'titik' }}"><title>k = {{ p.k }}: {{ '%.3f'|format(p.v) }}</title></circle>
+    <text x="{{ p.x }}" y="{{ g.bawah + 16 }}" text-anchor="middle" class="label">{{ p.k }}</text>
+    {% endfor %}
+    <text x="{{ (g.kiri + g.kanan) / 2 }}" y="{{ g.tinggi - 2 }}" text-anchor="middle" class="label">jumlah cluster (k)</text>
+  </svg>
+</figure>
+{% endif %}

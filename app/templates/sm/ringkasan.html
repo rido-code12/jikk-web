@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Sekolah Minggu · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Sekolah Minggu</h1>
+  <div class="aksi">
+    <a href="{{ url_for('sm.anak_list') }}">Daftar anak</a>
+    <a href="{{ url_for('sm.kelas_list') }}">Kelas</a>
+    <a href="{{ url_for('sm.rekap') }}">Rekap kehadiran</a>
+    <a class="tombol" href="{{ url_for('sm.jadwal_list') }}">Jadwal</a>
+  </div>
+</div>
+<p class="muted">Peserta = anggota OIG SMGT yang berstatus aktif. Kelas ditentukan otomatis dari usia hari ini.</p>
+
+<div class="kartu-stat">
+  <div class="card"><span>Anak aktif</span><strong>{{ total }}</strong></div>
+  <div class="card"><span>Tanpa kelas</span><strong>{{ tanpa|length }}</strong></div>
+  <div class="card"><span>Pertemuan 30 hari ke depan</span><strong>{{ depan }}</strong></div>
+  <a class="card kartu-link" href="{{ url_for('sm.rekap') }}"><span>Kehadiran rendah bulan ini</span><strong>{{ rendah }}</strong></a>
+</div>
+
+<h2>Per kelas</h2>
+<div class="gulir">
+<table>
+  <thead><tr><th>Kelas</th><th>Usia</th><th>Anak</th></tr></thead>
+  <tbody>
+  {% for k in kelas %}
+    <tr>
+      <td><a href="{{ url_for('sm.anak_list', kelas=k.id) }}">{{ k.nama }}</a></td>
+      <td>{{ k.usia_min }}–{{ k.usia_max }} tahun</td>
+      <td>{{ jumlah[k.id] }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="3" class="muted">Belum ada kelas.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if tanpa %}
+<h2>Anak tanpa kelas</h2>
+<p class="muted">Tanggal lahir belum diisi, atau usianya di luar semua rentang kelas.</p>
+<div class="gulir">
+<table>
+  <thead><tr><th>Nama</th><th>Usia</th><th>Kepala keluarga</th></tr></thead>
+  <tbody>
+  {% for j, umur in tanpa %}
+    <tr>
+      <td>{{ j.nama_lengkap }}</td>
+      <td>{% if umur is none %}tanggal lahir kosong{% elif umur < 0 %}tanggal lahir keliru{% else %}{{ umur }}{% endif %}</td>
+      <td>{{ j.keluarga.nama_kepala }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

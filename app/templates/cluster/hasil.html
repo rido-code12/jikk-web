@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Hasil clustering #{{ run.id }} · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Hasil clustering #{{ run.id }}</h1>
+  <div class="aksi">
+    <a href="{{ url_for('cluster.ringkasan') }}">‹ Clustering</a>
+    {% if can('jemaat.view') %}<a href="{{ url_for('cluster.csv_hasil', run_id=run.id) }}">Unduh CSV</a>{% endif %}
+    {% if can('cluster.run') %}
+    <form method="post" action="{{ url_for('cluster.hapus', run_id=run.id) }}" onsubmit="return confirm('Hapus hasil analisis ini?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="link danger">Hapus</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<dl class="card detail">
+  <dt>Dijalankan</dt><dd>{{ (run.created_at|waktu_lokal).strftime('%Y-%m-%d %H:%M') }} WITA{% if run.dibuat_oleh %} oleh {{ run.dibuat_oleh.nama_lengkap }}{% endif %}</dd>
+  <dt>Jumlah cluster (k)</dt><dd>{{ run.k }}</dd>
+  <dt>Keluarga / jemaat aktif</dt><dd>{{ run.jumlah_kk }} / {{ run.jumlah_jemaat }}</dd>
+  <dt>WCSS</dt><dd>{{ '%.3f'|format(run.wcss) }} km²</dd>
+  <dt>Silhouette</dt><dd>{{ '%.3f'|format(run.silhouette) if run.silhouette is not none else '—' }}</dd>
+  <dt>Parameter</dt><dd>K-Means, {{ run.n_init }} percobaan awal, seed {{ run.seed }}; jarak dalam km</dd>
+  {% if run.catatan %}<dt>Catatan</dt><dd>{{ run.catatan }}</dd>{% endif %}
+</dl>
+
+<h2>Peta</h2>
+<iframe class="peta-cluster" src="{{ url_for('cluster.peta', run_id=run.id) }}" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="strict-origin-when-cross-origin" title="Peta hasil clustering" loading="lazy"></iframe>
+<p class="muted">Peta memerlukan koneksi internet untuk memuat peta dasar. Gunakan kontrol di pojok kanan atas untuk menampilkan/menyembunyikan cluster.</p>
+
+<h2>Ringkasan per cluster</h2>
+<div class="gulir"><table>
+  <thead><tr><th>Cluster</th><th>Keluarga</th><th>Jemaat aktif</th><th>Pusat (lat, lng)</th><th>Sektor dominan</th></tr></thead>
+  <tbody>
+  {% for p in run.pusat %}
+    <tr>
+      <td><span class="warna" style="background:{{ warna(p.nomor) }}"></span> Cluster {{ p.nomor }}</td>
+      <td>{{ p.jumlah_kk }}</td><td>{{ p.jumlah_jemaat }}</td>
+      <td>{{ '%.5f'|format(p.lat) }}, {{ '%.5f'|format(p.lng) }}</td>
+      <td>{% if p.nomor in dominan %}{{ nama_sektor[dominan[p.nomor][0]] }} ({{ dominan[p.nomor][1] }} dari {{ dominan[p.nomor][2] }} KK, {{ (dominan[p.nomor][1] * 100 / dominan[p.nomor][2])|round(0)|int }}%){% else %}—{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<h2>Perbandingan dengan sektor</h2>
+{% if bd.n < 2 %}
+<p class="muted">Belum cukup keluarga yang sektornya sudah ditentukan untuk dibandingkan.</p>
+{% else %}
+<div class="card">
+  <strong>Kemurnian (purity): {{ (bd.purity * 100)|round(1) }}%</strong> — porsi keluarga yang sektornya sama dengan sektor dominan di clusternya.<br>
+  <strong>Adjusted Rand Index: {{ '%.3f'|format(bd.ari) }}</strong> — 1 berarti pembagian cluster identik dengan sektor, mendekati 0 berarti tidak ada kesesuaian.<br>
+  <span class="muted">Dihitung atas {{ bd.n }} keluarga yang sudah memiliki sektor{% if tanpa_sektor %} ({{ tanpa_sektor }} keluarga tanpa sektor tidak ikut dihitung){% endif %}; memakai sektor saat ini, bukan saat analisis dijalankan.</span>
+</div>
+<div class="gulir"><table>
+  <thead><tr><th>Cluster</th>{% for sid in kolom_sektor %}<th>{{ nama_sektor[sid] }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for p in run.pusat %}
+    <tr>
+      <td><span class="warna" style="background:{{ warna(p.nomor) }}"></span> Cluster {{ p.nomor }}</td>
+      {% for sid in kolom_sektor %}
+      {% set n = bd.tabel.get(p.nomor, {}).get(sid, 0) %}
+      <td class="{{ 'dominan' if p.nomor in dominan and dominan[p.nomor][0] == sid }}">{{ n or '·' }}</td>
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<h2>Keluarga yang sektornya berbeda dari mayoritas clusternya ({{ jumlah_tidak_searah }})</h2>
+<p class="muted">Kandidat untuk ditinjau: bisa jadi sektor atau titiknya salah dicatat, atau rumahnya berada di batas dua sektor.</p>
+{% if not boleh_nama %}
+<p class="muted">Daftar nama hanya ditampilkan untuk pengguna yang berhak melihat data jemaat.</p>
+{% elif tidak_searah %}
+<div class="gulir"><table>
+  <thead><tr><th>Cluster</th><th>No. KK</th><th>Kepala keluarga</th><th>Sektor / lokasi</th><th>Jarak ke pusat</th></tr></thead>
+  <tbody>
+  {% for a, k in tidak_searah %}
+    <tr>
+      <td>{{ a.nomor }}</td>
+      <td><a href="{{ url_for('jemaat.keluarga_detail', keluarga_id=k.id) }}">{{ k.no_kk }}</a></td>
+      <td>{{ k.nama_kepala }}</td>
+      <td>{{ k.sektor.nama }}{% if k.lokasi %} · {{ k.lokasi.nama }}{% endif %}</td>
+      <td>{{ '%.2f'|format(a.jarak_km) }} km</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% if jumlah_tidak_searah > tidak_searah|length %}<p class="muted">Menampilkan 100 pertama; selengkapnya lewat Unduh CSV.</p>{% endif %}
+{% else %}
+<p class="muted">Tidak ada.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

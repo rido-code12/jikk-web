@@ -1,0 +1,26 @@
+{% extends "warta/dasar.html" %}
+{% block title %}Arsip Warta{% endblock %}
+{% block isi %}
+<h1>Arsip warta</h1>
+<ul class="arsip">
+  {% for w in daftar %}
+  <li>
+    <a href="{{ url_for('warta.lihat', warta_id=w.id) }}">
+      <span class="tanggal">{{ w.tanggal_ibadah|tgl_id }}</span>
+      <strong>{{ w.judul }}</strong>
+      {% if w.tema %}<span class="tema">{{ w.tema }}</span>{% endif %}
+    </a>
+  </li>
+  {% else %}
+  <li class="kosong">Belum ada warta yang diterbitkan.</li>
+  {% endfor %}
+</ul>
+
+{% if total_halaman > 1 %}
+<nav class="halaman">
+  {% if halaman > 1 %}<a href="{{ url_for('warta.arsip', page=halaman - 1) }}">‹ Lebih baru</a>{% endif %}
+  <span>{{ halaman }} / {{ total_halaman }}</span>
+  {% if halaman < total_halaman %}<a href="{{ url_for('warta.arsip', page=halaman + 1) }}">Lebih lama ›</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

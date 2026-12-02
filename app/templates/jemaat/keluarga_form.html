@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ judul }} · Gereja Toraja JIKK{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block content %}
+<h1>{{ judul }}</h1>
+<form method="post" class="card form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>No. KK
+    <input name="no_kk" value="{{ data.no_kk }}" required maxlength="30">
+  </label>
+  <label>Nama kepala keluarga
+    <input name="nama_kepala" value="{{ data.nama_kepala }}" required maxlength="120">
+  </label>
+  <label>Alamat
+    <textarea name="alamat" rows="3" maxlength="1000">{{ data.alamat }}</textarea>
+  </label>
+  <label>Lokasi
+    <select name="area">
+      <option value="">— Belum ditentukan —</option>
+      {% for s in daftar_sektor %}
+      <optgroup label="{{ s.nama }}">
+        {% for l in s.lokasi %}
+        <option value="l{{ l.id }}" {{ 'selected' if data.area == 'l' ~ l.id }}>{{ l.nama }}</option>
+        {% endfor %}
+        <option value="s{{ s.id }}" {{ 'selected' if data.area == 's' ~ s.id }}>{{ s.nama }} (lokasi belum ditentukan)</option>
+      </optgroup>
+      {% endfor %}
+    </select>
+  </label>
+  <div class="dua-kolom">
+    <label>Latitude (opsional)
+      <input name="latitude" value="{{ data.latitude }}" inputmode="decimal" placeholder="-0.502100">
+    </label>
+    <label>Longitude (opsional)
+      <input name="longitude" value="{{ data.longitude }}" inputmode="decimal" placeholder="117.153700">
+    </label>
+  </div>
+  <p class="muted">Koordinat bisa diketik, ditempel dari Google Maps (klik kanan pada titik rumah, lalu salin angkanya ke kolom Latitude), atau klik langsung pada peta di bawah.</p>
+  <div id="peta" class="peta" hidden data-tile="{{ config.PETA_TILE_URL }}" data-attr="{{ config.PETA_TILE_ATTR }}"></div>
+  <div class="aksi">
+    <button type="submit">Simpan</button>
+    <a href="{{ url_for('jemaat.keluarga_detail', keluarga_id=keluarga.id) if keluarga else url_for('jemaat.keluarga_list') }}">Batal</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pin.js') }}"></script>
+{% endblock %}

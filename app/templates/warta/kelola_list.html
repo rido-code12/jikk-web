@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Kelola warta · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Warta jemaat</h1>
+  <div class="aksi">
+    <a href="{{ url_for('warta.pengumuman_list') }}">Pengumuman</a>
+    <a href="{{ url_for('warta.kelola_qr') }}">Kode QR</a>
+    <a href="{{ url_for('warta.beranda') }}" target="_blank" rel="noopener">Lihat halaman publik</a>
+    {% if can('warta.manage') %}
+    <a class="tombol" href="{{ url_for('warta.kelola_baru') }}">Warta baru</a>
+    {% endif %}
+  </div>
+</div>
+
+<p class="muted">{{ total }} warta</p>
+<table>
+  <thead><tr><th>Tanggal ibadah</th><th>Judul</th><th>Status</th><th>Terakhir diubah</th></tr></thead>
+  <tbody>
+  {% for w in daftar %}
+    <tr>
+      <td>{{ w.tanggal_ibadah|tgl_id(false) }}</td>
+      <td><a href="{{ url_for('warta.kelola_pratinjau', warta_id=w.id) }}">{{ w.judul }}</a></td>
+      <td>{{ 'Terbit' if w.status == 'terbit' else 'Draf' }}</td>
+      <td>{{ (w.updated_at|waktu_lokal).strftime('%d-%m-%Y %H:%M') if w.updated_at else '—' }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4" class="muted">Belum ada warta.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if total_halaman > 1 %}
+<nav class="paging">
+  {% if halaman > 1 %}<a href="{{ url_for('warta.kelola_list', page=halaman - 1) }}">‹ Sebelumnya</a>{% endif %}
+  <span>Halaman {{ halaman }} dari {{ total_halaman }}</span>
+  {% if halaman < total_halaman %}<a href="{{ url_for('warta.kelola_list', page=halaman + 1) }}">Berikutnya ›</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

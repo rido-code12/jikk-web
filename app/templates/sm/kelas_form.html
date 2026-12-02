@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ judul }} · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<h1>{{ judul }}</h1>
+<form method="post" class="card form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nama kelas
+    <input name="nama" value="{{ data.nama }}" required maxlength="40">
+  </label>
+  <div class="dua-kolom">
+    <label>Usia minimum (tahun)
+      <input name="usia_min" value="{{ data.usia_min }}" required inputmode="numeric">
+    </label>
+    <label>Usia maksimum (tahun)
+      <input name="usia_max" value="{{ data.usia_max }}" required inputmode="numeric">
+    </label>
+  </div>
+  <div class="aksi">
+    <button type="submit">Simpan</button>
+    <a href="{{ url_for('sm.kelas_list') }}">Batal</a>
+  </div>
+</form>
+{% endblock %}

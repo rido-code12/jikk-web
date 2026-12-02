@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Jadwal · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Jadwal Sekolah Minggu</h1>
+  <div class="aksi">
+    <a href="{{ url_for('sm.ringkasan') }}">‹ Sekolah Minggu</a>
+    <a href="{{ url_for('sm.rekap') }}">Rekap kehadiran</a>
+    {% if can('sm.manage') %}<a class="tombol" href="{{ url_for('sm.jadwal_buat') }}">Buat jadwal</a>{% endif %}
+  </div>
+</div>
+<nav class="paging">
+  <a href="{{ url_for('sm.jadwal_list', bulan=sebelum) }}">‹ Bulan sebelumnya</a>
+  <strong>{{ judul_bulan }}</strong>
+  <a href="{{ url_for('sm.jadwal_list', bulan=sesudah) }}">Bulan berikutnya ›</a>
+</nav>
+{% for tgl, daftar in per_tanggal.items() %}
+<h2>{{ NAMA_HARI[tgl.weekday()] }}, {{ tgl.strftime('%d-%m-%Y') }}</h2>
+<div class="gulir">
+<table>
+  <thead><tr><th>Kelas</th><th>Materi</th><th>Guru</th></tr></thead>
+  <tbody>
+  {% for p in daftar %}
+    <tr>
+      <td><a href="{{ url_for('sm.jadwal_detail', pertemuan_id=p.id) }}">{{ p.kelas.nama }}</a> · <a href="{{ url_for('sm.presensi_form', pertemuan_id=p.id) }}">presensi</a></td>
+      <td>{{ p.materi or '—' }}</td>
+      <td>{% if p.guru %}{{ p.guru|map(attribute='user.nama_lengkap')|join(', ') }}{% else %}<span class="muted">belum ada</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">Belum ada jadwal pada bulan ini.</p>
+{% endfor %}
+{% endblock %}

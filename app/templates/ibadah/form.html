@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ judul }} · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<h1>{{ judul }}</h1>
+<form method="post" class="card form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Jenis ibadah
+    <select name="jenis" required>
+      <option value="">— Pilih —</option>
+      {% for kode, nama in JENIS_IBADAH %}<option value="{{ kode }}" {{ 'selected' if data.jenis == kode }}>{{ nama }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Judul / keterangan (opsional)
+    <input name="judul" value="{{ data.judul }}" maxlength="120" placeholder="contoh: Ibadah Keluarga Sektor 2">
+  </label>
+  <div class="dua-kolom">
+    <label>Tanggal
+      <input type="date" name="tanggal" value="{{ data.tanggal }}" required>
+    </label>
+    <label>Tempat (opsional)
+      <input name="tempat" value="{{ data.tempat }}" maxlength="120">
+    </label>
+  </div>
+  <div class="dua-kolom">
+    <label>Jam mulai
+      <input type="time" name="jam_mulai" value="{{ data.jam_mulai }}" required>
+    </label>
+    <label>Jam selesai
+      <input type="time" name="jam_selesai" value="{{ data.jam_selesai }}" required>
+    </label>
+  </div>
+  <label>Sektor (isi untuk ibadah keluarga atau ibadah per sektor)
+    <select name="sektor_id">
+      <option value="">— Semua / tidak spesifik —</option>
+      {% for s in daftar_sektor %}<option value="{{ s.id }}" {{ 'selected' if data.sektor_id == s.id|string }}>{{ s.nama }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Catatan (opsional)
+    <input name="catatan" value="{{ data.catatan }}" maxlength="255">
+  </label>
+  <p class="muted">Dua ibadah keluarga di sektor berbeda boleh berjalan bersamaan. Jenis lain yang jamnya bertumpuk akan ditandai bentrok.</p>
+  <div class="aksi">
+    <button type="submit">Simpan</button>
+    <a href="{{ url_for('ibadah.detail', ibadah_id=ibadah.id) if ibadah else url_for('ibadah.jadwal_list') }}">Batal</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Masuk · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<form method="post" class="card login">
+  <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="56" height="56">
+  <p class="nama-gereja">Gereja Toraja JIKK</p>
+  <h1>Masuk</h1>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Username
+    <input name="username" required autofocus autocomplete="username">
+  </label>
+  <label>Password
+    <input name="password" type="password" required autocomplete="current-password">
+  </label>
+  <button type="submit">Masuk</button>
+</form>
+{% endblock %}

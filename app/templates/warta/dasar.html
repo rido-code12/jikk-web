@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Warta Jemaat{% endblock %} · Gereja Toraja JIKK</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/warta.css') }}">
+  <script>document.documentElement.className += ' js';</script>
+</head>
+<body>
+<header class="kepala">
+  <a class="merek" href="{{ url_for('warta.beranda') }}">Gereja Toraja JIKK</a>
+  <nav aria-label="Menu utama">
+    <a href="{{ url_for('warta.beranda') }}"{% if request.endpoint == 'warta.beranda' %} aria-current="page"{% endif %}>Beranda</a>
+    <a href="{{ url_for('warta.terkini') }}"{% if request.endpoint in ('warta.terkini', 'warta.lihat') %} aria-current="page"{% endif %}>Warta</a>
+    <a href="{{ url_for('warta.arsip') }}"{% if request.endpoint == 'warta.arsip' %} aria-current="page"{% endif %}>Arsip</a>
+    {% if current_user.is_authenticated %}
+    <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
+    {% endif %}
+  </nav>
+</header>
+{% block hero %}{% endblock %}
+<main class="isi-halaman{% block kelas_isi %}{% endblock %}">
+  {% block isi %}{% endblock %}
+</main>
+<footer class="kaki">Gereja Toraja Jemaat Imanuel Kampung Kanas</footer>
+{% block skrip %}{% endblock %}
+</body>
+</html>

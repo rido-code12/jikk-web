@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Keluarga {{ keluarga.nama_kepala }} · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Keluarga {{ keluarga.nama_kepala }}</h1>
+  <div class="aksi">
+    <a href="{{ url_for('jemaat.keluarga_list') }}">‹ Daftar keluarga</a>
+    {% if can('jemaat.manage') %}
+    <a class="tombol" href="{{ url_for('jemaat.keluarga_ubah', keluarga_id=keluarga.id) }}">Ubah</a>
+    <form method="post" action="{{ url_for('jemaat.keluarga_hapus', keluarga_id=keluarga.id) }}"
+          onsubmit="return confirm('Hapus keluarga ini?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="link danger">Hapus</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<dl class="card detail">
+  <dt>No. KK</dt><dd>{{ keluarga.no_kk }}</dd>
+  <dt>Sektor</dt><dd>{{ keluarga.sektor.nama if keluarga.sektor else '—' }}</dd>
+  <dt>Lokasi</dt><dd>{{ keluarga.lokasi.nama if keluarga.lokasi else '—' }}</dd>
+  <dt>Alamat</dt><dd>{{ keluarga.alamat or '—' }}</dd>
+  <dt>Koordinat</dt>
+  <dd>{% if keluarga.latitude is not none %}{{ keluarga.latitude }}, {{ keluarga.longitude }}
+    · <a href="https://www.google.com/maps?q={{ keluarga.latitude }},{{ keluarga.longitude }}" target="_blank" rel="noopener noreferrer">Lihat di peta</a>{% else %}—{% endif %}</dd>
+</dl>
+
+<div class="judul">
+  <h2>Anggota keluarga ({{ anggota|length }})</h2>
+  {% if can('jemaat.manage') %}
+  <a class="tombol" href="{{ url_for('jemaat.anggota_tambah', keluarga_id=keluarga.id) }}">Tambah anggota</a>
+  {% endif %}
+</div>
+<table>
+  <thead><tr><th>Nama</th><th>Hubungan</th><th>Umur</th><th>OIG</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for j in anggota %}
+    <tr>
+      <td><a href="{{ url_for('jemaat.anggota_detail', jemaat_id=j.id) }}">{{ j.nama_lengkap }}</a></td>
+      <td>{{ HUBUNGAN.get(j.hubungan, j.hubungan) }}</td>
+      <td>{{ j.umur if j.umur is not none else '—' }}</td>
+      <td>{% for a in j.keanggotaan|sort(attribute='kategori_id') %}{{ a.kategori.kode }}{{ '*' if a.peran == 'pengurus' }}{{ ', ' if not loop.last }}{% else %}—{% endfor %}</td>
+      <td>{{ STATUS.get(j.status, j.status) }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">Belum ada anggota.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">* = pengurus di OIG tersebut</p>
+{% endblock %}

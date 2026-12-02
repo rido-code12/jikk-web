@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Acara dan pengumuman · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Acara dan pengumuman</h1>
+  <div class="aksi">
+    <a href="{{ url_for('warta.beranda') }}" target="_blank" rel="noopener">Lihat beranda publik</a>
+    {% if can('warta.manage') %}
+    <a class="tombol" href="{{ url_for('warta.pengumuman_baru') }}">Pengumuman baru</a>
+    {% endif %}
+  </div>
+</div>
+
+<section class="card hero-kelola" aria-labelledby="h-hero">
+  <h2 id="h-hero">Foto latar beranda</h2>
+  <div class="hero-kelola-isi">
+    {% if hero %}
+    <img src="{{ url_for('warta.foto_berkas', berkas=hero.berkas) }}" alt="Foto latar beranda saat ini" width="240" loading="lazy">
+    {% else %}
+    <p class="muted">Belum ada foto. Beranda memakai latar gelap polos.</p>
+    {% endif %}
+    {% if can('warta.publish') %}
+    <form method="post" action="{{ url_for('warta.hero_unggah') }}" enctype="multipart/form-data" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>{{ 'Ganti foto' if hero else 'Pilih foto' }}
+        <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" required>
+      </label>
+      <p class="muted">Pilih foto gereja yang mendatar, lebar minimal 1000 piksel. Foto diperkecil otomatis dan data lokasinya dibuang. Langsung tampil untuk umum.</p>
+      <div class="aksi">
+        <button type="submit">Unggah</button>
+      </div>
+    </form>
+    {% if hero %}
+    <form method="post" action="{{ url_for('warta.hero_hapus') }}" onsubmit="return confirm('Hapus foto latar beranda?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="link danger">Hapus foto latar</button>
+    </form>
+    {% endif %}
+    {% else %}
+    <p class="muted">Foto latar hanya dapat diganti oleh penerbit (Sekretaris atau Administrator).</p>
+    {% endif %}
+  </div>
+</section>
+
+<p class="muted">Yang berstatus Tayang tampil di beranda publik tanpa login. Pengumuman bertanggal otomatis hilang setelah tanggalnya lewat.</p>
+<table>
+  <thead><tr><th>Judul</th><th>Tanggal acara</th><th>Status</th><th>Terakhir diubah</th><th></th></tr></thead>
+  <tbody>
+  {% for p, st, boleh in baris %}
+    <tr>
+      <td>{% if boleh %}<a href="{{ url_for('warta.pengumuman_ubah', pengumuman_id=p.id) }}">{{ p.judul }}</a>{% else %}{{ p.judul }}{% endif %}</td>
+      <td>{{ p.tanggal_acara|tgl_id(false) if p.tanggal_acara else 'Tanpa tanggal' }}</td>
+      <td>{{ {'draf': 'Draf', 'tayang': 'Tayang', 'lewat': 'Sudah lewat'}[st] }}</td>
+      <td>{{ (p.updated_at|waktu_lokal).strftime('%d-%m-%Y %H:%M') if p.updated_at else '—' }}</td>
+      <td>
+        {% if boleh %}
+        <form method="post" action="{{ url_for('warta.pengumuman_hapus', pengumuman_id=p.id) }}"
+              onsubmit="return confirm('Hapus pengumuman ini?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="link danger">Hapus</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">Belum ada pengumuman.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

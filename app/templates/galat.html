@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ judul }} · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<section class="card galat">
+  <h1>{{ judul }}</h1>
+  <p>{{ pesan }}</p>
+  <p class="kode">Kode galat {{ kode }}</p>
+  {% if current_user.is_authenticated %}
+  <a class="tombol" href="{{ url_for('main.dashboard') }}">Kembali ke dashboard</a>
+  {% else %}
+  <a class="tombol" href="{{ url_for('auth.login') }}">Ke halaman masuk</a>
+  {% endif %}
+</section>
+{% endblock %}

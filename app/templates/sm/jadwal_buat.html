@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Buat jadwal · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<h1>Buat jadwal</h1>
+<form method="post" class="card form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Tanggal
+    <input type="date" name="tanggal" value="{{ data.tanggal }}" required>
+  </label>
+  <label>Materi (opsional, sama untuk semua kelas yang dipilih)
+    <input name="materi" value="{{ data.materi }}" maxlength="150">
+  </label>
+  <fieldset class="oig">
+    <legend>Kelas</legend>
+    {% for k in kelas %}
+    <label class="cek"><input type="checkbox" name="kelas" value="{{ k.id }}" {{ 'checked' if k.id|string in data.kelas }}> {{ k.nama }} ({{ k.usia_min }}–{{ k.usia_max }} th)</label>
+    {% endfor %}
+  </fieldset>
+  <div class="aksi">
+    <button type="submit">Buat</button>
+    <a href="{{ url_for('sm.jadwal_list') }}">Batal</a>
+  </div>
+</form>
+{% endblock %}

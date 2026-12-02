@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Ubah akun' if u else 'Akun baru' }} · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>{{ 'Ubah akun: ' ~ u.username if u else 'Akun baru' }}</h1>
+  <a href="{{ url_for('pengguna.daftar') }}">← Kembali</a>
+</div>
+<form method="post" class="card form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if not u %}
+  <label>Username (huruf kecil/angka, 3-30 karakter)
+    <input name="username" required minlength="3" maxlength="30"
+           pattern="[a-z0-9._\-]{3,30}" value="{{ form.get('username', '') }}" autocomplete="off">
+  </label>
+  {% endif %}
+  <label>Nama lengkap
+    <input name="nama_lengkap" required maxlength="120"
+           value="{{ form.get('nama_lengkap', u.nama_lengkap if u else '') }}">
+  </label>
+  {% if not u %}
+  <label>Password (minimal 8 karakter)
+    <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+  </label>
+  <label>Ulangi password
+    <input name="password_ulang" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+  </label>
+  {% endif %}
+
+  {% if diri %}
+  <p class="muted">Ini akun Anda sendiri. Peran dan status hanya dapat diubah oleh admin lain.</p>
+  {% else %}
+  <fieldset class="oig">
+    <legend>Peran</legend>
+    <div class="kolom">
+    {% for r in peran %}
+      <label class="cek">
+        <input type="checkbox" name="roles" value="{{ r.kode }}" {% if r.kode in terpilih %}checked{% endif %}>
+        <span><strong>{{ r.nama }}</strong><br>
+        <small class="muted">{{ r.permissions | map(attribute='kode') | sort | join(', ') }}</small></span>
+      </label>
+    {% endfor %}
+    </div>
+  </fieldset>
+  {% if u %}
+  <label class="cek">
+    <input type="checkbox" name="aktif" value="1" {% if u.aktif %}checked{% endif %}>
+    Akun aktif (hilangkan centang untuk menonaktifkan; akun tidak dihapus)
+  </label>
+  {% endif %}
+  {% endif %}
+  <button type="submit">Simpan</button>
+</form>
+{% endblock %}

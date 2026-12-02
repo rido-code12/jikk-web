@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Pertemuan · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Kelas {{ p.kelas.nama }}</h1>
+  <a href="{{ url_for('sm.jadwal_list', bulan=p.tanggal.strftime('%Y-%m')) }}">‹ Jadwal</a>
+</div>
+<div class="card">
+  <dl class="detail">
+    <dt>Tanggal</dt><dd>{{ NAMA_HARI[p.tanggal.weekday()] }}, {{ p.tanggal.strftime('%d-%m-%Y') }}</dd>
+    <dt>Kelas</dt><dd>{{ p.kelas.nama }} ({{ p.kelas.usia_min }}–{{ p.kelas.usia_max }} tahun)</dd>
+    <dt>Materi</dt><dd>{{ p.materi or '—' }}</dd>
+  </dl>
+  {% if can('sm.manage') %}
+  <form method="post" action="{{ url_for('sm.jadwal_materi', pertemuan_id=p.id) }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Ubah materi
+      <input name="materi" value="{{ p.materi }}" maxlength="150">
+    </label>
+    <button type="submit" class="sekunder">Simpan materi</button>
+  </form>
+  {% endif %}
+</div>
+
+<p><a class="tombol" href="{{ url_for('sm.presensi_form', pertemuan_id=p.id) }}">Presensi</a></p>
+
+<h2>Guru bertugas</h2>
+<div class="gulir">
+<table>
+  <thead><tr><th>Nama</th>{% if can('sm.manage') %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for t in p.guru %}
+    <tr>
+      <td>{{ t.user.nama_lengkap }}</td>
+      {% if can('sm.manage') %}
+      <td>
+        <form method="post" action="{{ url_for('sm.jadwal_guru_hapus', pertemuan_id=p.id, tugas_id=t.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="link danger">Hapus</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="2" class="muted">Belum ada guru yang ditugaskan.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if can('sm.manage') %}
+<form method="post" action="{{ url_for('sm.jadwal_guru_tambah', pertemuan_id=p.id) }}" class="card inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Tugaskan guru
+    <select name="user_id" required>
+      <option value="">— Pilih —</option>
+      {% for u in calon %}<option value="{{ u.id }}">{{ u.nama_lengkap }}</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit">Tugaskan</button>
+</form>
+<form method="post" action="{{ url_for('sm.jadwal_hapus', pertemuan_id=p.id) }}" onsubmit="return confirm('Hapus pertemuan ini?')" class="aksi" style="margin-top:1rem">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="link danger">Hapus pertemuan</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Rekap kehadiran · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+{% set r = hasil.ringkas %}
+<div class="judul">
+  <h1>Rekap kehadiran</h1>
+  <a href="{{ url_for('sm.ringkasan') }}">‹ Sekolah Minggu</a>
+</div>
+<nav class="paging">
+  <a href="{{ url_for('sm.rekap', bulan=sebelum, kelas=kf) }}">‹ Bulan sebelumnya</a>
+  <strong>{{ judul_bulan }}</strong>
+  <a href="{{ url_for('sm.rekap', bulan=sesudah, kelas=kf) }}">Bulan berikutnya ›</a>
+</nav>
+<form method="get" class="card inline-form">
+  <input type="hidden" name="bulan" value="{{ bulan }}">
+  <label>Kelas
+    <select name="kelas">
+      <option value="">Semua kelas</option>
+      {% for k in kelas %}<option value="{{ k.id }}" {{ 'selected' if kf == k.id|string }}>{{ k.nama }}</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit">Tampilkan</button>
+</form>
+
+<div class="kartu-stat" style="margin-top:1rem">
+  <div class="card"><span>Pertemuan tercatat</span><strong>{{ r.pertemuan }}</strong></div>
+  <div class="card"><span>Anak</span><strong>{{ r.anak }}</strong></div>
+  <div class="card"><span>Rata-rata hadir</span><strong>{{ (r.rata ~ '%') if r.rata is not none else '—' }}</strong></div>
+  <div class="card"><span>Kehadiran rendah</span><strong>{{ r.rendah }}</strong></div>
+</div>
+<p class="muted">Hanya pertemuan yang presensinya sudah diisi yang dihitung. Persen = hadir ÷ pertemuan tercatat di kelasnya.
+  Ditandai rendah bila di bawah {{ BATAS|int }}% dan minimal {{ MIN }} pertemuan tercatat.</p>
+
+<h2>Anak</h2>
+<div class="gulir">
+<table>
+  <thead><tr><th>Nama</th><th>Kelas</th><th>Pertemuan</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpa</th><th>Belum</th><th>Kehadiran</th></tr></thead>
+  <tbody>
+  {% for s in hasil.anak %}
+    <tr>
+      <td>{{ s.nama }}</td><td>{{ s.kelas }}</td><td>{{ s.total }}</td><td>{{ s.hadir }}</td><td>{{ s.izin }}</td><td>{{ s.sakit }}</td><td>{{ s.alpa }}</td><td>{{ s.belum }}</td>
+      <td>{{ s.persen|round|int }}% {% if s.rendah %}<span class="lencana t-tinggi">Rendah</span>{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="9" class="muted">Belum ada presensi tercatat pada bulan ini.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Guru</h2>
+<div class="gulir">
+<table>
+  <thead><tr><th>Nama</th><th>Ditugaskan</th><th>Hadir</th><th>Izin</th><th>Absen</th><th>Belum dicatat</th></tr></thead>
+  <tbody>
+  {% for g in hasil.guru %}
+    <tr><td>{{ g.nama }}</td><td>{{ g.tugas }}</td><td>{{ g.hadir }}</td><td>{{ g.izin }}</td><td>{{ g.absen }}</td><td>{{ g.belum }}</td></tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">Tidak ada penugasan guru pada bulan ini.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

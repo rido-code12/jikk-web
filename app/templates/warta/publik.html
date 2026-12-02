@@ -1,0 +1,102 @@
+{% extends "warta/dasar.html" %}
+{% block title %}{{ warta.judul if warta else 'Warta Jemaat' }}{% endblock %}
+{% block isi %}
+
+{% if pratinjau %}
+<div class="pratinjau">
+  <div class="baris">
+    <strong>Pratinjau</strong>
+    <span class="lencana {{ 'terbit' if warta.status == 'terbit' else 'draf' }}">{{ 'Terbit' if warta.status == 'terbit' else 'Draf' }}</span>
+    <a href="{{ url_for('warta.kelola_list') }}">‹ Daftar warta</a>
+  </div>
+  <div class="baris">
+    {% if can('warta.manage') and (warta.status != 'terbit' or can('warta.publish')) %}
+    <a class="tombol" href="{{ url_for('warta.kelola_ubah', warta_id=warta.id) }}">Ubah</a>
+    {% endif %}
+    {% if can('warta.publish') %}
+      {% if warta.status == 'terbit' %}
+      <form method="post" action="{{ url_for('warta.kelola_tarik', warta_id=warta.id) }}"
+            onsubmit="return confirm('Tarik warta ini? Jemaat tidak akan bisa melihatnya lagi.')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="sekunder">Tarik jadi draf</button>
+      </form>
+      {% else %}
+      <form method="post" action="{{ url_for('warta.kelola_terbit', warta_id=warta.id) }}"
+            onsubmit="return confirm('Terbitkan warta ini ke jemaat?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Terbitkan</button>
+      </form>
+      {% endif %}
+    {% endif %}
+    {% if can('warta.manage') and warta.status != 'terbit' %}
+    <form method="post" action="{{ url_for('warta.kelola_hapus', warta_id=warta.id) }}"
+          onsubmit="return confirm('Hapus draf ini?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="bahaya">Hapus draf</button>
+    </form>
+    {% endif %}
+  </div>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="catatan catatan-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+</div>
+{% endif %}
+
+{% if not warta %}
+  <section class="kosong">
+    <h1>Warta Jemaat</h1>
+    <p>Belum ada warta yang diterbitkan.</p>
+  </section>
+{% else %}
+  <article>
+    <p class="tanggal">{{ warta.tanggal_ibadah|tgl_id }}</p>
+    <h1>{{ warta.judul }}</h1>
+    {% if warta.tema %}<p class="tema">{{ warta.tema }}</p>{% endif %}
+
+    {% if warta.bagian|length > 1 %}
+    <nav class="daftar-isi" aria-label="Isi warta">
+      {% for b in warta.bagian %}
+      <a href="#b{{ loop.index }}">{{ b.judul or 'Bagian ' ~ loop.index }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+
+    {% for b in warta.bagian %}
+    <details class="bagian" id="b{{ loop.index }}" open>
+      <summary>{{ b.judul or 'Bagian ' ~ loop.index }}</summary>
+        {% if b.tipe == 'tabel' %}
+        {% set tb = b|tabel_tampil %}
+        {% if tb %}
+        <div class="isi-tabel">
+          <div class="tabel-gulir" tabindex="0" role="region" aria-label="Tabel {{ b.judul or 'bagian ' ~ loop.index }}">
+            <table class="tabel-warta">
+              <thead><tr>{% for k in tb.kolom %}<th scope="col"{% if k.uang %} class="angka"{% endif %}>{{ k.judul }}</th>{% endfor %}</tr></thead>
+              <tbody>
+              {% for r in tb.baris %}
+                <tr>{% for sel in r %}<td{% if tb.kolom[loop.index0].uang %} class="angka"{% endif %}>{{ sel }}</td>{% endfor %}</tr>
+              {% endfor %}
+              </tbody>
+              {% if tb.jumlah %}
+              <tfoot><tr>{% for sel in tb.jumlah %}<td{% if tb.kolom[loop.index0].uang %} class="angka"{% endif %}>{{ sel }}</td>{% endfor %}</tr></tfoot>
+              {% endif %}
+            </table>
+          </div>
+        </div>
+        {% else %}
+        <div class="isi">Tabel ini tidak dapat ditampilkan.</div>
+        {% endif %}
+      {% else %}
+      <div class="isi">{{ b.isi }}</div>
+      {% endif %}
+    </details>
+    {% else %}
+    <p class="kosong">Warta ini belum punya isi.</p>
+    {% endfor %}
+  </article>
+  {% if not pratinjau %}
+  <p class="arsip-link"><a href="{{ url_for('warta.arsip') }}">Lihat warta sebelumnya →</a></p>
+  {% endif %}
+{% endif %}
+{% endblock %}

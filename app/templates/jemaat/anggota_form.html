@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}{{ judul }} · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<h1>{{ judul }}</h1>
+<form method="post" class="card form form-lebar">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <label>Nama lengkap
+    <input name="nama_lengkap" value="{{ data.nama_lengkap }}" required maxlength="120">
+  </label>
+
+  {% if can('jemaat.sensitive') %}
+  <label>NIK (opsional, 16 digit)
+    <input name="nik" value="{{ data.nik }}" inputmode="numeric" maxlength="16" pattern="[0-9]{16}">
+  </label>
+  {% endif %}
+
+  <label>Status pernikahan
+    <select name="status_pernikahan">
+      <option value="">— Belum diisi —</option>
+      {% for kode, nama in STATUS_NIKAH %}
+      <option value="{{ kode }}" {{ 'selected' if data.status_pernikahan == kode }}>{{ nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <div class="dua-kolom">
+    <label>Jenis kelamin
+      <select name="jenis_kelamin" required>
+        <option value="">— Pilih —</option>
+        {% for kode, nama in JENIS_KELAMIN %}
+        <option value="{{ kode }}" {{ 'selected' if data.jenis_kelamin == kode }}>{{ nama }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Hubungan dalam keluarga
+      <select name="hubungan">
+        {% for kode, nama in HUBUNGAN %}
+        <option value="{{ kode }}" {{ 'selected' if data.hubungan == kode }}>{{ nama }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+
+  <div class="dua-kolom">
+    <label>Tempat lahir
+      <input name="tempat_lahir" value="{{ data.tempat_lahir }}" maxlength="80">
+    </label>
+    <label>Tanggal lahir
+      <input type="date" name="tanggal_lahir" value="{{ data.tanggal_lahir }}">
+    </label>
+  </div>
+
+  <div class="dua-kolom">
+    <div class="kolom">
+      <label class="cek"><input type="checkbox" name="sudah_baptis" value="1" {{ 'checked' if data.sudah_baptis }}> Sudah baptis</label>
+      <label>Tanggal baptis
+        <input type="date" name="tanggal_baptis" value="{{ data.tanggal_baptis }}">
+      </label>
+    </div>
+    <div class="kolom">
+      <label class="cek"><input type="checkbox" name="sudah_sidi" value="1" {{ 'checked' if data.sudah_sidi }}> Sudah sidi</label>
+      <label>Tanggal sidi
+        <input type="date" name="tanggal_sidi" value="{{ data.tanggal_sidi }}">
+      </label>
+    </div>
+  </div>
+
+  <div class="dua-kolom">
+    <label>No. HP
+      <input name="no_hp" value="{{ data.no_hp }}" inputmode="tel" maxlength="20">
+    </label>
+    <label>Status
+      <select name="status">
+        {% for kode, nama in STATUS %}
+        <option value="{{ kode }}" {{ 'selected' if data.status == kode }}>{{ nama }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+
+  <fieldset class="oig">
+    <legend>Keanggotaan OIG</legend>
+    <p class="muted">Boleh tergabung di beberapa OIG, tetapi menjadi pengurus (memegang jabatan) hanya di satu OIG. Kosongkan jika belum dikategorikan.</p>
+    {% for k in kategori %}
+    <div class="baris-oig">
+      <strong>{{ k.kode }}</strong>
+      <select name="oig_{{ k.id }}" aria-label="Peran di {{ k.kode }}">
+        {% for kode, nama in PERAN_OIG %}
+        <option value="{{ kode }}" {{ 'selected' if oig[k.id].peran == kode }}>{{ nama }}</option>
+        {% endfor %}
+      </select>
+      <input name="jabatan_{{ k.id }}" value="{{ oig[k.id].jabatan }}" maxlength="60"
+             placeholder="Jabatan (jika pengurus)" aria-label="Jabatan di {{ k.kode }}">
+    </div>
+    {% endfor %}
+  </fieldset>
+
+  <div class="aksi">
+    <button type="submit">Simpan</button>
+    <a href="{{ url_for('jemaat.anggota_detail', jemaat_id=jemaat.id) if jemaat else url_for('jemaat.keluarga_detail', keluarga_id=keluarga.id) }}">Batal</a>
+  </div>
+</form>
+{% endblock %}

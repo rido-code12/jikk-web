@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+{% set b = d.bagian %}
+<h1>Selamat datang, {{ current_user.nama_lengkap }}</h1>
+<p class="muted">{{ d.tanggal }} · {{ current_user.roles | map(attribute='nama') | join(', ') }}</p>
+
+<section class="card tindakan" aria-labelledby="h-tindakan">
+  <h2 id="h-tindakan">Perlu tindakan</h2>
+  {% if d.tindakan %}
+  <ul>
+    {% for t in d.tindakan %}
+    <li><a href="{{ url_for(t.url[0], **t.url[1]) }}">{% if t.jumlah %}<span class="badge">{{ t.jumlah }}</span>{% endif %}{{ t.teks }}</a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Tidak ada tugas yang tertunda.</p>
+  {% endif %}
+</section>
+
+{% if d.tile %}
+<div class="tile-grid">
+  {% for t in d.tile %}
+  <a class="tile {{ 'tile-peringatan' if t.peringatan }}" href="{{ url_for(t.url[0], **t.url[1]) }}">
+    <span class="tile-nilai">{{ t.nilai }}</span>
+    <span class="tile-judul">{{ t.judul }}</span>
+    {% if t.ket %}<span class="tile-ket">{{ t.ket }}</span>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="panel-grid">
+  {% if b.jadwal_sm is defined %}
+  <section class="card">
+    <h2>Jadwal Sekolah Minggu (14 hari)</h2>
+    {% for p in b.jadwal_sm %}
+    <p class="baris"><strong>{{ p.tanggal.strftime('%d/%m') }}</strong> · Kelas {{ p.kelas.nama }}
+      <span class="muted">{% if p.guru %}— {{ p.guru|map(attribute='user.nama_lengkap')|join(', ') }}{% else %}— belum ada guru{% endif %}</span></p>
+    {% else %}
+    <p class="muted">Belum ada pertemuan terjadwal.</p>
+    {% endfor %}
+    <p><a href="{{ url_for('sm.jadwal_list') }}">Semua jadwal ›</a></p>
+  </section>
+  {% endif %}
+
+  {% if b.ibadah is defined %}
+  <section class="card">
+    <h2>Ibadah 14 hari ke depan</h2>
+    {% for i in b.ibadah %}
+    <p class="baris"><strong>{{ i.tanggal.strftime('%d/%m') }}</strong> · <a href="{{ url_for('ibadah.detail', ibadah_id=i.id) }}">{{ i.nama }}</a>
+      <span class="muted">{{ i.jam_mulai.strftime('%H:%M') }}</span></p>
+    {% else %}
+    <p class="muted">Belum ada ibadah terjadwal.</p>
+    {% endfor %}
+    <p><a href="{{ url_for('ibadah.jadwal_list') }}">Jadwal ibadah ›</a></p>
+  </section>
+  {% endif %}
+
+  {% if b.tugas_saya is defined %}
+  <section class="card">
+    <h2>Tugas pelayanan Anda</h2>
+    {% for i, t in b.tugas_saya %}
+    <p class="baris"><strong>{{ i.tanggal.strftime('%d/%m') }}</strong> · <a href="{{ url_for('ibadah.detail', ibadah_id=i.id) }}">{{ i.nama }}</a>
+      <span class="muted">{{ i.jam_mulai.strftime('%H:%M') }}</span></p>
+    {% else %}
+    <p class="muted">Tidak ada tugas dalam 30 hari ke depan.</p>
+    {% endfor %}
+    <p><a href="{{ url_for('ibadah.majelis', saya=1) }}">Jadwal majelis ›</a></p>
+  </section>
+  {% endif %}
+
+  {% if b.belum_presensi %}
+  <section class="card">
+    <h2>Presensi belum diisi</h2>
+    {% for p in b.belum_presensi %}
+    <p class="baris"><a href="{{ url_for('sm.presensi_form', pertemuan_id=p.id) }}">{{ p.tanggal.strftime('%d/%m/%Y') }} · Kelas {{ p.kelas.nama }}</a></p>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if b.ultah is defined %}
+  <section class="card">
+    <h2>Ulang tahun 7 hari ke depan</h2>
+    {% for tgl, nama, umur in b.ultah %}
+    <p class="baris"><strong>{{ tgl.strftime('%d/%m') }}</strong> · {{ nama }} <span class="muted">({{ umur }} th)</span></p>
+    {% else %}
+    <p class="muted">Tidak ada.</p>
+    {% endfor %}
+    {% if d.ultah_total > b.ultah|length %}<p class="muted">dan {{ d.ultah_total - b.ultah|length }} lainnya</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if b.warta is defined %}
+  <section class="card">
+    <h2>Warta terbaru</h2>
+    {% for w in b.warta %}
+    <p class="baris"><a href="{{ url_for('warta.kelola_ubah', warta_id=w.id) }}">{{ w.tanggal_ibadah.strftime('%d/%m/%Y') }} · {{ w.judul }}</a>
+      <span class="lencana">{{ 'Terbit' if w.status == 'terbit' else 'Draf' }}</span></p>
+    {% else %}
+    <p class="muted">Belum ada warta.</p>
+    {% endfor %}
+    <p><a href="{{ url_for('warta.kelola_list') }}">Kelola warta ›</a></p>
+  </section>
+  {% endif %}
+
+  {% if b.aset_tinggi is defined %}
+  <section class="card">
+    <h2>Aset yang perlu dipelihara</h2>
+    {% for a, s in b.aset_tinggi %}
+    <p class="baris"><a href="{{ url_for('aset.detail', aset_id=a.id) }}">{{ a.nama }}</a> <span class="muted">· skor {{ s.total|round(0)|int }}</span></p>
+    {% else %}
+    <p class="muted">Tidak ada aset berprioritas tinggi.</p>
+    {% endfor %}
+    <p><a href="{{ url_for('aset.ringkasan') }}">Ringkasan aset ›</a></p>
+  </section>
+  {% endif %}
+
+  {% if b.cluster is defined %}
+  <section class="card">
+    <h2>Analisis cluster terakhir</h2>
+    {% if b.cluster %}
+    <p><a href="{{ url_for('cluster.hasil', run_id=b.cluster.id) }}">Analisis #{{ b.cluster.id }}</a> · {{ b.cluster.k }} cluster, {{ b.cluster.jumlah_kk }} keluarga
+      <span class="muted">({{ (b.cluster.created_at|waktu_lokal).strftime('%d/%m/%Y') }})</span></p>
+    {% else %}
+    <p class="muted">Belum ada analisis.</p>
+    {% endif %}
+    <p><a href="{{ url_for('cluster.ringkasan') }}">Clustering ›</a></p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

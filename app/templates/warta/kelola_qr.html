@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Kode QR warta · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Kode QR warta</h1>
+  <a href="{{ url_for('warta.kelola_list') }}">‹ Daftar warta</a>
+</div>
+
+{% if peringatan %}
+<div class="flash flash-danger">{{ peringatan }}</div>
+{% endif %}
+
+<div class="card qr-kartu">
+  <img src="{{ url_for('warta.kelola_qr_gambar', fmt='svg') }}" alt="Kode QR menuju {{ url }}" width="260" height="260">
+  <div>
+    <p>Kode ini mengarah ke alamat permanen:</p>
+    <p><code>{{ url }}</code></p>
+    <p class="muted">Alamat ini tidak berubah. Kode QR membuka beranda gereja yang memuat acara dan pengumuman serta tombol ke warta terbaru. Setiap kali warta baru diterbitkan atau pengumuman diperbarui, halamannya ikut berubah sendiri, jadi kode QR yang sudah dicetak tidak perlu diganti.</p>
+    <div class="aksi">
+      <a class="tombol" href="{{ url_for('warta.kelola_qr_gambar', fmt='svg', unduh=1) }}">Unduh SVG (untuk cetak)</a>
+      <a href="{{ url_for('warta.kelola_qr_gambar', fmt='png', unduh=1) }}">Unduh PNG</a>
+    </div>
+  </div>
+</div>
+
+{% if not dari_config %}
+<p class="muted">Alamat di atas diambil dari alamat yang sedang Anda pakai untuk membuka situs ini. Sebelum mencetak, isi <code>PUBLIC_BASE_URL</code> di file <code>.env</code> dengan alamat publik yang tetap (contoh: <code>https://warta.gerejajikk.org</code>), restart server, lalu buka halaman ini lagi.</p>
+{% endif %}
+{% endblock %}

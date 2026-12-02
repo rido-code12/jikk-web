@@ -1,0 +1,71 @@
+{% extends "warta/dasar.html" %}
+{% block title %}Beranda{% endblock %}
+{% block kelas_isi %} lebar{% endblock %}
+
+{% block hero %}
+<section class="hero{% if hero %} hero-foto{% endif %}"{% if hero %} style="--hero-img:url('{{ url_for('warta.foto_berkas', berkas=hero.berkas) }}')"{% endif %}>
+  <div class="hero-isi">
+    <p class="hero-kicker">Selamat datang</p>
+    <h1>Gereja Toraja Jemaat Imanuel <span class="sorot">Kampung Kanas</span></h1>
+    <p class="hero-sub">Warta mingguan, acara, dan pengumuman jemaat dalam satu tempat.</p>
+    <div class="hero-aksi">
+      <a class="btn-hero" href="{{ url_for('warta.terkini') }}">Baca warta terbaru</a>
+      <a class="btn-garis" href="{{ url_for('warta.arsip') }}">Arsip warta</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block isi %}
+{% if warta %}
+<section class="kartu-warta" aria-labelledby="h-warta">
+  <div>
+    <p class="tanggal">Warta terbaru · {{ warta.tanggal_ibadah|tgl_id }}</p>
+    <h2 id="h-warta" class="judul-warta">{{ warta.judul }}</h2>
+    {% if warta.tema %}<p class="tema">{{ warta.tema }}</p>{% endif %}
+  </div>
+  <a class="tombol-terang" href="{{ url_for('warta.terkini') }}">Baca</a>
+</section>
+{% endif %}
+
+<section aria-labelledby="h-acara">
+  <h2 id="h-acara" class="seksi">Acara dan pengumuman</h2>
+  {% if daftar %}
+  {% set ns = namespace(n=0) %}
+  <ul class="acara-daftar">
+    {% for p in daftar %}
+    {% set f = p.foto %}
+    {% if f %}{% set ns.n = ns.n + 1 %}{% endif %}
+    <li class="acara{% if f %} dengan-foto{% if ns.n is even %} balik{% endif %}{% endif %}">
+      {% if f %}
+      <figure class="acara-foto">
+        <img src="{{ url_for('warta.foto_berkas', berkas=f.berkas) }}" alt="{{ f.alt }}" width="{{ f.lebar }}" height="{{ f.tinggi }}" loading="lazy" decoding="async">
+      </figure>
+      {% endif %}
+      <div class="acara-badan">
+        {% if p.tanggal_acara %}
+        <div class="tgl" aria-hidden="true">
+          <span class="hr">{{ p.tanggal_acara.day }}</span>
+          <span class="bl">{{ ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][p.tanggal_acara.month - 1] }}</span>
+        </div>
+        {% else %}
+        <div class="tgl umum" aria-hidden="true"><span class="bl">Info</span></div>
+        {% endif %}
+        <div class="acara-isi">
+          <h3>{{ p.judul }}</h3>
+          {% if p.tanggal_acara or p.waktu or p.tempat %}
+          <p class="meta">{{ [p.tanggal_acara|tgl_id if p.tanggal_acara else '', p.waktu, p.tempat]|select|join(' · ') }}</p>
+          {% endif %}
+          {% if p.isi %}<div class="isi-acara">{{ p.isi }}</div>{% endif %}
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="kosong">Belum ada acara atau pengumuman.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block skrip %}<script src="{{ url_for('static', filename='js/beranda.js') }}"></script>{% endblock %}

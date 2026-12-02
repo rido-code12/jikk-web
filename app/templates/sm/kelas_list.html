@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Kelas · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Kelas Sekolah Minggu</h1>
+  <div class="aksi">
+    <a href="{{ url_for('sm.ringkasan') }}">‹ Sekolah Minggu</a>
+    {% if can('sm.manage') %}<a class="tombol" href="{{ url_for('sm.kelas_tambah') }}">Tambah kelas</a>{% endif %}
+  </div>
+</div>
+<p class="muted">Rentang usia tidak boleh tumpang tindih. Anak masuk kelas sesuai usianya hari ini.</p>
+<div class="gulir">
+<table>
+  <thead><tr><th>Kelas</th><th>Usia</th><th>Anak</th>{% if can('sm.manage') %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for k in daftar %}
+    <tr>
+      <td>{{ k.nama }}</td>
+      <td>{{ k.usia_min }}–{{ k.usia_max }} tahun</td>
+      <td>{{ jumlah.get(k.id, 0) }}</td>
+      {% if can('sm.manage') %}
+      <td class="aksi">
+        <a href="{{ url_for('sm.kelas_ubah', kelas_id=k.id) }}">Ubah</a>
+        <form method="post" action="{{ url_for('sm.kelas_hapus', kelas_id=k.id) }}" onsubmit="return confirm('Hapus kelas ini?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="link danger">Hapus</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="4" class="muted">Belum ada kelas.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

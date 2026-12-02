@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Statistik · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<h1>Statistik jemaat</h1>
+<p class="muted">Angka di bawah menghitung jemaat berstatus <strong>aktif</strong>, kecuali dinyatakan lain.</p>
+
+<div class="kartu-stat">
+  <div class="card"><span>Jemaat aktif</span><strong>{{ total_aktif }}</strong></div>
+  <div class="card"><span>Keluarga terdaftar</span><strong>{{ total_keluarga }}</strong></div>
+  <div class="card"><span>Laki-laki</span><strong>{{ laki }}</strong></div>
+  <div class="card"><span>Perempuan</span><strong>{{ perempuan }}</strong></div>
+  <div class="card"><span>Sudah baptis</span><strong>{{ baptis }}</strong></div>
+  <div class="card"><span>Sudah sidi</span><strong>{{ sidi }}</strong></div>
+</div>
+
+<h2>Per OIG</h2>
+<table>
+  <thead><tr><th>OIG</th><th>Anggota (termasuk pengurus)</th><th>Pengurus</th></tr></thead>
+  <tbody>
+  {% for oid, nama, jumlah, pengurus in oig %}
+    <tr>
+      <td>{% if can('jemaat.view') %}<a href="{{ url_for('jemaat.anggota_list', oig=oid, status='aktif') }}">{{ nama }}</a>{% else %}{{ nama }}{% endif %}</td>
+      <td>{{ jumlah }}</td><td>{{ pengurus }}</td>
+    </tr>
+  {% endfor %}
+    <tr>
+      <td>{% if can('jemaat.view') %}<a href="{{ url_for('jemaat.anggota_list', oig='0', status='aktif') }}">Belum dikategorikan</a>{% else %}Belum dikategorikan{% endif %}</td>
+      <td>{{ tanpa_oig }}</td><td>—</td>
+    </tr>
+  </tbody>
+</table>
+<p class="muted">Satu orang boleh tergabung di beberapa OIG, jadi jumlah per OIG tidak dijumlahkan ke total jemaat.</p>
+
+<h2>Per sektor</h2>
+<table>
+  <thead><tr><th>Sektor</th><th>Keluarga</th><th>Jemaat aktif</th></tr></thead>
+  <tbody>
+  {% for nama, kk, jemaat in per_sektor %}
+    <tr><td>{{ nama or 'Tanpa sektor' }}</td><td>{{ kk }}</td><td>{{ jemaat }}</td></tr>
+  {% else %}
+    <tr><td colspan="3" class="muted">Belum ada data keluarga.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Per lokasi</h2>
+<table>
+  <thead><tr><th>Sektor</th><th>Lokasi</th><th>Keluarga</th><th>Jemaat aktif</th></tr></thead>
+  <tbody>
+  {% for sektor, lokasi, kk, jemaat in per_lokasi %}
+    <tr><td>{{ sektor }}</td><td>{{ lokasi }}</td><td>{{ kk }}</td><td>{{ jemaat }}</td></tr>
+  {% else %}
+    <tr><td colspan="4" class="muted">Belum ada keluarga yang lokasinya ditentukan.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Kelompok umur</h2>
+<table>
+  <thead><tr><th>Kelompok</th><th>Jumlah</th></tr></thead>
+  <tbody>
+  {% for nama, jumlah in kelompok.items() %}
+    <tr><td>{{ nama }}</td><td>{{ jumlah }}</td></tr>
+  {% endfor %}
+    <tr><td>Tanggal lahir belum diisi</td><td>{{ tanpa_tgl }}</td></tr>
+  </tbody>
+</table>
+
+<h2>Status pernikahan</h2>
+<table>
+  <thead><tr><th>Status</th><th>Jumlah</th></tr></thead>
+  <tbody>
+  {% for nama, jumlah in baris_nikah %}
+    <tr><td>{{ nama }}</td><td>{{ jumlah }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Menurut status</h2>
+<table>
+  <thead><tr><th>Status</th><th>Jumlah</th></tr></thead>
+  <tbody>
+    <tr><td>Aktif</td><td>{{ per_status.get('aktif', 0) }}</td></tr>
+    <tr><td>Pindah</td><td>{{ per_status.get('pindah', 0) }}</td></tr>
+    <tr><td>Meninggal</td><td>{{ per_status.get('meninggal', 0) }}</td></tr>
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,11 @@
+<details class="rumus">
+  <summary>Cara menghitung skor prioritas</summary>
+  <p>Skor 0–100 = jumlah berbobot dari empat variabel. Hanya aset yang sudah disahkan yang dihitung.</p>
+  <ul>
+    <li><strong>Kondisi ({{ (BOBOT.kondisi * 100)|round|int }}%)</strong>: baik 0, perlu perbaikan 60, rusak berat 100. Aset yang kini baik tetapi pernah rusak dalam 1 tahun terakhir mendapat 30% dari nilai terburuknya.</li>
+    <li><strong>Frekuensi kerusakan ({{ (BOBOT.frekuensi * 100)|round|int }}%)</strong>: jumlah kejadian kondisi memburuk dalam ±5 tahun terakhir; 3 kejadian atau lebih = 100.</li>
+    <li><strong>Usia ({{ (BOBOT.usia * 100)|round|int }}%)</strong>: usia dibanding umur ekonomis kategori (bangunan 40 th, kendaraan 10 th, dst.); tanah tidak dihitung.</li>
+    <li><strong>Nilai perolehan ({{ (BOBOT.nilai * 100)|round|int }}%)</strong>: sebanding dengan nilai, penuh pada Rp 100.000.000 ke atas.</li>
+  </ul>
+  <p>Tingkat: <strong>Tinggi</strong> ≥ {{ BATAS_TINGGI }}, <strong>Sedang</strong> ≥ {{ BATAS_SEDANG }}, selain itu <strong>Rendah</strong>.</p>
+</details>

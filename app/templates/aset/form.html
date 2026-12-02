@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ judul }} · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<h1>{{ judul }}</h1>
+<form method="post" class="card form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Kode barang
+    <input name="kode_barang" value="{{ data.kode_barang }}" required maxlength="40" placeholder="contoh: INV-001">
+  </label>
+  <label>Nama aset
+    <input name="nama" value="{{ data.nama }}" required maxlength="150">
+  </label>
+  <label>Kategori
+    <select name="kategori_id" required>
+      <option value="">— Pilih —</option>
+      {% for k in kategori %}
+      <option value="{{ k.id }}" {{ 'selected' if data.kategori_id == k.id|string }}>{{ k.nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Lokasi
+    <input name="lokasi" value="{{ data.lokasi }}" maxlength="120" placeholder="contoh: Ruang ibadah utama">
+  </label>
+  <div class="dua-kolom">
+    <label>Nilai perolehan (Rp)
+      <input name="nilai_perolehan" value="{{ data.nilai_perolehan }}" required inputmode="numeric" placeholder="2.500.000">
+    </label>
+    <label>Tanggal perolehan
+      <input type="date" name="tanggal_perolehan" value="{{ data.tanggal_perolehan }}" required max="{{ hari }}">
+    </label>
+  </div>
+  <label>Sumber perolehan
+    <select name="sumber" required>
+      {% for kode, nama in SUMBER %}
+      <option value="{{ kode }}" {{ 'selected' if data.sumber == kode }}>{{ nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% if not aset %}
+  <label>Kondisi awal
+    <select name="kondisi" required>
+      {% for kode, nama in KONDISI %}
+      <option value="{{ kode }}" {{ 'selected' if data.kondisi == kode }}>{{ nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% else %}
+  <p class="muted">Kondisi diubah lewat tombol “Catat kondisi” pada halaman aset.</p>
+  {% endif %}
+  <label>Catatan
+    <textarea name="catatan" rows="3" maxlength="1000">{{ data.catatan }}</textarea>
+  </label>
+  <div class="aksi">
+    <button type="submit">Simpan</button>
+    <a href="{{ url_for('aset.detail', aset_id=aset.id) if aset else url_for('aset.daftar') }}">Batal</a>
+  </div>
+</form>
+{% endblock %}

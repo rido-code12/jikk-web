@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Keluarga · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Keluarga</h1>
+  {% if can('jemaat.manage') %}
+  <a class="tombol" href="{{ url_for('jemaat.keluarga_tambah') }}">Tambah keluarga</a>
+  {% endif %}
+</div>
+
+<form method="get" class="card inline-form">
+  <label>Cari (No. KK atau kepala keluarga)
+    <input name="q" value="{{ q }}">
+  </label>
+  <label>Sektor
+    <select name="sektor">
+      <option value="">Semua sektor</option>
+      <option value="0" {{ 'selected' if sektor_filter == '0' }}>Tanpa sektor</option>
+      {% for s in daftar_sektor %}
+      <option value="{{ s.id }}" {{ 'selected' if sektor_filter == s.id|string }}>{{ s.nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Lokasi
+    <select name="lokasi">
+      <option value="">Semua lokasi</option>
+      <option value="0" {{ 'selected' if lokasi_filter == '0' }}>Tanpa lokasi</option>
+      {% for s in daftar_sektor %}{% for l in s.lokasi %}
+      <option value="{{ l.id }}" {{ 'selected' if lokasi_filter == l.id|string }}>{{ s.nama }} · {{ l.nama }}</option>
+      {% endfor %}{% endfor %}
+    </select>
+  </label>
+  <button type="submit">Cari</button>
+</form>
+
+<p class="muted">{{ total }} keluarga</p>
+
+<div class="gulir"><table>
+  <thead>
+    <tr><th>No. KK</th><th>Kepala keluarga</th><th>Sektor</th><th>Lokasi</th><th>Anggota</th></tr>
+  </thead>
+  <tbody>
+  {% for k, jumlah in baris %}
+    <tr>
+      <td><a href="{{ url_for('jemaat.keluarga_detail', keluarga_id=k.id) }}">{{ k.no_kk }}</a></td>
+      <td>{{ k.nama_kepala }}</td>
+      <td>{{ k.sektor.nama if k.sektor else '—' }}</td>
+      <td>{{ k.lokasi.nama if k.lokasi else '—' }}</td>
+      <td>{{ jumlah }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">Tidak ada keluarga yang cocok.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+{% if total_halaman > 1 %}
+<nav class="paging">
+  {% if halaman > 1 %}
+  <a href="{{ url_for('jemaat.keluarga_list', page=halaman - 1, q=q, sektor=sektor_filter, lokasi=lokasi_filter) }}">‹ Sebelumnya</a>
+  {% endif %}
+  <span>Halaman {{ halaman }} dari {{ total_halaman }}</span>
+  {% if halaman < total_halaman %}
+  <a href="{{ url_for('jemaat.keluarga_list', page=halaman + 1, q=q, sektor=sektor_filter, lokasi=lokasi_filter) }}">Berikutnya ›</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

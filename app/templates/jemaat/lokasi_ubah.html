@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Ubah lokasi · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<h1>Ubah lokasi</h1>
+<form method="post" class="card form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nama lokasi
+    <input name="nama" value="{{ nama }}" required maxlength="80">
+  </label>
+  <label>Sektor
+    <select name="sektor_id" required>
+      {% for s in daftar_sektor %}
+      <option value="{{ s.id }}" {{ 'selected' if sektor_id == s.id|string }}>{{ s.nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <p class="muted">Jika sektor diganti, semua keluarga di lokasi ini ikut pindah ke sektor baru.</p>
+  <div class="aksi">
+    <button type="submit">Simpan</button>
+    <a href="{{ url_for('jemaat.sektor_list') }}">Batal</a>
+  </div>
+</form>
+{% endblock %}

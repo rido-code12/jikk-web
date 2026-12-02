@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Jemaat · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Jemaat</h1>
+</div>
+
+<form method="get" class="card filter">
+  <label class="lebar">Cari nama{% if can('jemaat.sensitive') %} atau NIK{% endif %}
+    <input name="q" value="{{ params.q }}">
+  </label>
+  <label>Sektor
+    <select name="sektor">
+      <option value="">Semua</option>
+      <option value="0" {{ 'selected' if params.sektor == '0' }}>Tanpa sektor</option>
+      {% for s in daftar_sektor %}
+      <option value="{{ s.id }}" {{ 'selected' if params.sektor == s.id|string }}>{{ s.nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>OIG
+    <select name="oig">
+      <option value="">Semua</option>
+      <option value="0" {{ 'selected' if params.oig == '0' }}>Belum dikategorikan</option>
+      {% for k in daftar_oig %}
+      <option value="{{ k.id }}" {{ 'selected' if params.oig == k.id|string }}>{{ k.kode }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Status
+    <select name="status">
+      <option value="">Semua</option>
+      {% for kode, nama in STATUS %}
+      <option value="{{ kode }}" {{ 'selected' if params.status == kode }}>{{ nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Jenis kelamin
+    <select name="jk">
+      <option value="">Semua</option>
+      {% for kode, nama in JENIS_KELAMIN %}
+      <option value="{{ kode }}" {{ 'selected' if params.jk == kode }}>{{ nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Status pernikahan
+    <select name="nikah">
+      <option value="">Semua</option>
+      {% for kode, nama in STATUS_NIKAH %}
+      <option value="{{ kode }}" {{ 'selected' if params.nikah == kode }}>{{ nama }}</option>
+      {% endfor %}
+      <option value="kosong" {{ 'selected' if params.nikah == 'kosong' }}>Belum diisi</option>
+    </select>
+  </label>
+  <label>Baptis
+    <select name="baptis">
+      <option value="">Semua</option>
+      <option value="ya" {{ 'selected' if params.baptis == 'ya' }}>Sudah</option>
+      <option value="tidak" {{ 'selected' if params.baptis == 'tidak' }}>Belum</option>
+    </select>
+  </label>
+  <label>Sidi
+    <select name="sidi">
+      <option value="">Semua</option>
+      <option value="ya" {{ 'selected' if params.sidi == 'ya' }}>Sudah</option>
+      <option value="tidak" {{ 'selected' if params.sidi == 'tidak' }}>Belum</option>
+    </select>
+  </label>
+  <div class="aksi">
+    <button type="submit">Terapkan</button>
+    <a href="{{ url_for('jemaat.anggota_list') }}">Atur ulang</a>
+  </div>
+</form>
+
+<p class="muted">{{ total }} orang</p>
+
+<table>
+  <thead>
+    <tr><th>Nama</th><th>Keluarga</th><th>Sektor</th><th>Umur</th><th>OIG</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+  {% for j in daftar %}
+    <tr>
+      <td><a href="{{ url_for('jemaat.anggota_detail', jemaat_id=j.id) }}">{{ j.nama_lengkap }}</a></td>
+      <td><a href="{{ url_for('jemaat.keluarga_detail', keluarga_id=j.keluarga_id) }}">{{ j.keluarga.nama_kepala }}</a></td>
+      <td>{{ j.keluarga.sektor.nama if j.keluarga.sektor else '—' }}{% if j.keluarga.lokasi %} · {{ j.keluarga.lokasi.nama }}{% endif %}</td>
+      <td>{{ j.umur if j.umur is not none else '—' }}</td>
+      <td>{% for a in j.keanggotaan|sort(attribute='kategori_id') %}{{ a.kategori.kode }}{{ '*' if a.peran == 'pengurus' }}{{ ', ' if not loop.last }}{% else %}—{% endfor %}</td>
+      <td>{{ dict(STATUS).get(j.status, j.status) }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">Tidak ada jemaat yang cocok.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">* = pengurus di OIG tersebut</p>
+
+{% if total_halaman > 1 %}
+<nav class="paging">
+  {% if halaman > 1 %}
+  <a href="{{ url_for('jemaat.anggota_list', page=halaman - 1, **params) }}">‹ Sebelumnya</a>
+  {% endif %}
+  <span>Halaman {{ halaman }} dari {{ total_halaman }}</span>
+  {% if halaman < total_halaman %}
+  <a href="{{ url_for('jemaat.anggota_list', page=halaman + 1, **params) }}">Berikutnya ›</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

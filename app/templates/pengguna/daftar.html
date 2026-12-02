@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Pengguna · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Pengguna</h1>
+    <a class="tombol" href="{{ url_for('pengguna.baru') }}"> Akun baru</a>
+
+</div>
+<table>
+  <thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ u.username }}</td>
+      <td>{{ u.nama_lengkap }}</td>
+      <td>{{ u.roles | map(attribute='nama') | join(', ') or '—' }}</td>
+      <td>{{ 'Aktif' if u.aktif else 'Nonaktif' }}</td>
+      <td class="aksi">
+        {% if bisa[u.id] %}
+          <a href="{{ url_for('pengguna.ubah', user_id=u.id) }}">Ubah</a>
+          {% if u.id != current_user.id %}
+          <a href="{{ url_for('pengguna.reset_password', user_id=u.id) }}">Reset password</a>
+          {% endif %}
+        {% else %}—{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

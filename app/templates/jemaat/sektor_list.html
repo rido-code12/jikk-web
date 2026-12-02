@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Sektor dan lokasi · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<h1>Sektor dan lokasi</h1>
+<p class="muted">Sektor adalah wilayah pelayanan; setiap sektor terdiri dari beberapa lokasi.</p>
+
+<h2>Sektor</h2>
+{% if can('jemaat.manage') %}
+<form method="post" action="{{ url_for('jemaat.sektor_tambah') }}" class="card inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nama sektor
+    <input name="nama" required maxlength="80">
+  </label>
+  <label>Keterangan
+    <input name="keterangan" maxlength="200">
+  </label>
+  <button type="submit">Tambah</button>
+</form>
+{% endif %}
+
+<div class="gulir"><table>
+  <thead>
+    <tr>
+      <th>Nama</th><th>Lokasi</th><th>Keterangan</th><th>Keluarga</th>
+      {% if can('jemaat.manage') %}<th></th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+  {% for s, jumlah in baris %}
+    <tr>
+      <td>{{ s.nama }}</td>
+      <td>{{ s.lokasi|map(attribute='nama')|join(', ') or '—' }}</td>
+      <td>{{ s.keterangan }}</td>
+      <td>{{ jumlah }}</td>
+      {% if can('jemaat.manage') %}
+      <td class="aksi">
+        <a href="{{ url_for('jemaat.sektor_ubah', sektor_id=s.id) }}">Ubah</a>
+        <form method="post" action="{{ url_for('jemaat.sektor_hapus', sektor_id=s.id) }}"
+              onsubmit="return confirm('Hapus sektor ini?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="link danger">Hapus</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">Belum ada sektor.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<h2>Lokasi</h2>
+{% if can('jemaat.manage') %}
+<form method="post" action="{{ url_for('jemaat.lokasi_tambah') }}" class="card inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nama lokasi
+    <input name="nama" required maxlength="80">
+  </label>
+  <label>Sektor
+    <select name="sektor_id" required>
+      <option value="">— Pilih sektor —</option>
+      {% for s in daftar_sektor %}<option value="{{ s.id }}">{{ s.nama }}</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit">Tambah</button>
+</form>
+{% endif %}
+
+<div class="gulir"><table>
+  <thead>
+    <tr>
+      <th>Lokasi</th><th>Sektor</th><th>Keluarga</th>
+      {% if can('jemaat.manage') %}<th></th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+  {% for l, jumlah in lokasi %}
+    <tr>
+      <td>{{ l.nama }}</td>
+      <td>{{ l.sektor.nama }}</td>
+      <td>{{ jumlah }}</td>
+      {% if can('jemaat.manage') %}
+      <td class="aksi">
+        <a href="{{ url_for('jemaat.lokasi_ubah', lokasi_id=l.id) }}">Ubah</a>
+        <form method="post" action="{{ url_for('jemaat.lokasi_hapus', lokasi_id=l.id) }}"
+              onsubmit="return confirm('Hapus lokasi ini?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="link danger">Hapus</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="4" class="muted">Belum ada lokasi.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

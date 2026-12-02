@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Aset · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Aset</h1>
+  <div class="aksi">
+    <a href="{{ url_for('aset.ringkasan') }}">Ringkasan dan laporan</a>
+    {% if can('aset.manage') %}
+    <a class="tombol" href="{{ url_for('aset.tambah') }}">Tambah aset</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if menunggu and can('aset.approve') %}
+<p class="flash flash-info"><a href="{{ url_for('aset.daftar', status='diajukan') }}">{{ menunggu }} aset menunggu pengesahan</a></p>
+{% endif %}
+
+<form method="get" class="card filter">
+  <label class="lebar">Cari (kode, nama, atau lokasi)
+    <input name="q" value="{{ q }}">
+  </label>
+  <label>Kategori
+    <select name="kategori">
+      <option value="">Semua</option>
+      {% for k in kategori %}
+      <option value="{{ k.id }}" {{ 'selected' if kat == k.id|string }}>{{ k.nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Kondisi
+    <select name="kondisi">
+      <option value="">Semua</option>
+      {% for kode, nama in KONDISI %}
+      <option value="{{ kode }}" {{ 'selected' if kon == kode }}>{{ nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Status
+    <select name="status">
+      <option value="">Semua</option>
+      {% for kode, nama in STATUS %}
+      <option value="{{ kode }}" {{ 'selected' if sts == kode }}>{{ nama }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Cari</button>
+</form>
+
+<p class="muted">{{ total }} aset</p>
+
+<div class="gulir">
+<table>
+  <thead>
+    <tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Nilai</th><th>Kondisi</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+  {% for a in baris %}
+    <tr>
+      <td><a href="{{ url_for('aset.detail', aset_id=a.id) }}">{{ a.kode_barang }}</a></td>
+      <td>{{ a.nama }}</td>
+      <td>{{ a.kategori.nama }}</td>
+      <td>{{ format_uang(a.nilai_perolehan) }}</td>
+      <td><span class="lencana k-{{ a.kondisi }}">{{ KONDISI_D[a.kondisi] }}</span></td>
+      <td><span class="lencana s-{{ a.status }}">{{ STATUS_D[a.status] }}</span></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">Tidak ada aset yang cocok.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if total_halaman > 1 %}
+<nav class="paging">
+  {% if halaman > 1 %}
+  <a href="{{ url_for('aset.daftar', page=halaman - 1, q=q, kategori=kat, kondisi=kon, status=sts) }}">‹ Sebelumnya</a>
+  {% endif %}
+  <span>Halaman {{ halaman }} dari {{ total_halaman }}</span>
+  {% if halaman < total_halaman %}
+  <a href="{{ url_for('aset.daftar', page=halaman + 1, q=q, kategori=kat, kondisi=kon, status=sts) }}">Berikutnya ›</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

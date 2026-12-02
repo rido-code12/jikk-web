@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Pola ibadah · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+<div class="judul">
+  <h1>Pola ibadah berulang</h1>
+  <div class="aksi aksi-wrap">
+    <a href="{{ url_for('ibadah.jadwal_list') }}">‹ Jadwal ibadah</a>
+    {% if can('jadwal.manage') %}<a class="tombol" href="{{ url_for('ibadah.pola_baru') }}">Pola baru</a>{% endif %}
+  </div>
+</div>
+<p class="muted">Pola mengatur ibadah yang berulang tiap minggu (misalnya Ibadah Minggu pukul 08.00). Tombol <strong>Buat jadwal</strong> menurunkannya menjadi
+  ibadah per tanggal. Setelah dibuat, satu tanggal bisa diubah atau dibatalkan tanpa memengaruhi tanggal lain.</p>
+
+<div class="gulir">
+<table>
+  <thead><tr><th>Ibadah</th><th>Hari dan jam</th><th>Berlaku</th><th>Jadwal terbuat</th>{% if can('jadwal.manage') %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for p, n in baris %}
+    <tr>
+      <td>{{ p.judul or JENIS.get(p.jenis, p.jenis) }}
+        {% if p.judul %}<span class="lencana j-{{ p.jenis }}">{{ JENIS.get(p.jenis, p.jenis) }}</span>{% endif %}
+        {% if p.sektor %}<span class="muted">· {{ p.sektor.nama }}</span>{% endif %}
+        {% if p.tempat %}<div class="muted">{{ p.tempat }}</div>{% endif %}</td>
+      <td>{{ NAMA_HARI[p.hari] }}, {{ p.jam_mulai.strftime('%H:%M') }}–{{ p.jam_selesai.strftime('%H:%M') }}</td>
+      <td>{{ p.mulai.strftime('%d-%m-%Y') }} s.d. {{ p.sampai.strftime('%d-%m-%Y') if p.sampai else 'seterusnya' }}</td>
+      <td>{{ n }}</td>
+      {% if can('jadwal.manage') %}
+      <td>
+        <form method="post" action="{{ url_for('ibadah.pola_buat', pola_id=p.id) }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Buat sampai <input type="date" name="sampai" value="{{ usul.isoformat() }}" required></label>
+          <button type="submit" class="sekunder">Buat jadwal</button>
+        </form>
+        <div class="aksi">
+          <a href="{{ url_for('ibadah.pola_ubah', pola_id=p.id) }}">Ubah</a>
+          <form method="post" action="{{ url_for('ibadah.pola_hapus', pola_id=p.id) }}" onsubmit="return confirm('Hapus pola ini? Jadwal yang sudah dibuat tetap ada.')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="link danger">Hapus</button>
+          </form>
+        </div>
+      </td>
+      {% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">Belum ada pola.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

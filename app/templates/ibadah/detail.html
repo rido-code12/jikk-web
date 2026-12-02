@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ i.nama }} · Gereja Toraja JIKK{% endblock %}
+{% block content %}
+{% set lihat_petugas = can('jadwal.majelis') %}
+<div class="judul">
+  <h1>{{ i.nama }}</h1>
+  <div class="aksi aksi-wrap">
+    <a href="{{ url_for('ibadah.jadwal_list', bulan=i.tanggal.strftime('%Y-%m')) }}">‹ Jadwal</a>
+    {% if can('jadwal.manage') %}
+    <a class="tombol" href="{{ url_for('ibadah.ubah', ibadah_id=i.id) }}">Ubah</a>
+    <form method="post" action="{{ url_for('ibadah.batal', ibadah_id=i.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="sekunder">{{ 'Aktifkan kembali' if i.batal else 'Batalkan ibadah' }}</button>
+    </form>
+    <form method="post" action="{{ url_for('ibadah.hapus', ibadah_id=i.id) }}"
+          onsubmit="return confirm('Hapus ibadah ini beserta penugasannya? Untuk meniadakan satu tanggal dari pola berulang, pakai Batalkan ibadah (jika dihapus, tombol Buat jadwal pada pola akan membuatnya lagi).')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="link danger">Hapus</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if i.batal %}<p class="flash flash-info">Ibadah ini dibatalkan dan tidak dihitung sebagai bentrok.</p>{% endif %}
+{% if info.waktu %}
+<p class="flash flash-warning">Jamnya bertumpuk dengan:
+  {% for l in info.waktu %}<a href="{{ url_for('ibadah.detail', ibadah_id=l.id) }}">{{ l.nama }} ({{ l.jam_mulai.strftime('%H:%M') }}–{{ l.jam_selesai.strftime('%H:%M') }})</a>{{ ', ' if not loop.last }}{% endfor %}.</p>
+{% endif %}
+{% if info.pelayan and lihat_petugas %}
+<p class="flash flash-warning">Petugas ganda:
+  {% for u, l in info.pelayan %}{{ u.nama_lengkap }} juga bertugas di <a href="{{ url_for('ibadah.detail', ibadah_id=l.id) }}">{{ l.nama }} ({{ l.jam_mulai.strftime('%H:%M') }}–{{ l.jam_selesai.strftime('%H:%M') }})</a>{{ '; ' if not loop.last }}{% endfor %}.</p>
+{% endif %}
+
+<dl class="card detail">
+  <dt>Jenis</dt><dd>{{ JENIS.get(i.jenis, i.jenis) }}</dd>
+  <dt>Tanggal</dt><dd>{{ NAMA_HARI[i.tanggal.weekday()] }}, {{ i.tanggal.strftime('%d-%m-%Y') }}</dd>
+  <dt>Jam</dt><dd>{{ i.jam_mulai.strftime('%H:%M') }}–{{ i.jam_selesai.strftime('%H:%M') }}</dd>
+  <dt>Tempat</dt><dd>{{ i.tempat or '—' }}</dd>
+  <dt>Sektor</dt><dd>{{ i.sektor.nama if i.sektor else '—' }}</dd>
+  <dt>Catatan</dt><dd>{{ i.catatan or '—' }}</dd>
+  <dt>Asal</dt><dd>{{ 'Dari pola berulang' if i.pola_id else 'Diinput manual' }}</dd>
+</dl>
+
+{% if lihat_petugas %}
+<h2>Majelis bertugas</h2>
+<div class="gulir">
+<table>
+  <thead><tr><th>Nama</th><th>Peran</th>{% if can('jadwal.manage') %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for t in i.tugas %}
+    <tr>
+      <td>{{ t.user.nama_lengkap }}</td>
+      <td>{{ PERAN.get(t.peran, t.peran) }}</td>
+      {% if can('jadwal.manage') %}
+      <td>
+        <form method="post" action="{{ url_for('ibadah.tugas_hapus', ibadah_id=i.id, tugas_id=t.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="link danger">Hapus</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="3" class="muted">Belum ada majelis yang ditugaskan.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if can('jadwal.manage') and not i.batal %}
+<form method="post" action="{{ url_for('ibadah.tugas_tambah', ibadah_id=i.id) }}" class="card inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Majelis
+    <select name="user_id" required>
+      <option value="">— Pilih —</option>
+      {% for u in calon %}<option value="{{ u.id }}">{{ u.nama_lengkap }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Peran
+    <select name="peran" required>
+      {% for kode, nama in PERAN_TUGAS %}<option value="{{ kode }}">{{ nama }}</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit">Tugaskan</button>
+</form>
+<p class="muted">Yang muncul di daftar adalah akun aktif berperan majelis (atau sekretaris/admin). Majelis yang belum punya akun dapat dibuatkan di menu Pengguna.</p>
+{% endif %}
+{% endif %}
+{% endblock %}
